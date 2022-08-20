@@ -7,39 +7,48 @@ import (
 	"bytes"
 	"path/filepath"
 	"local/udemy/course-app/pkg/logger"
+	"local/udemy/course-app/pkg/config"
 )
 
 const pagesTemplatesGlob = "./templates/*.page.tmpl"
 const layoutsGlob = "./templates/*.layout.tmpl"
-// var templateCache = make(map[string]*template.Template)
+
+var app *config.AppConfig
+
+// 
+func InitRender(a *config.AppConfig) {
+	app = a
+}
 
 // RenderTemplate renders a template
 func RenderTemplate(writer http.ResponseWriter, tmplName string) {
-	// create templates cache
-	cache, err := createTemplatesCache()
+	var cache map[string]*template.Template
+
+	if app.UseCache {
+		cache = app.TemplatesCache
+	} else {
+		cache, _ = CreateTemplatesCache()
+	}
 
 	// get requested template from cache
 	tmpl, ok := cache[tmplName]
 	if !ok {
-		log.Fatal(err)
+		log.Fatal(ok)
 	}
 
 	// write template to buffer for errors checking
 	buf := new(bytes.Buffer)
-	err = tmpl.Execute(buf, nil)
-	if err != nil {
-		logger.Warn.Println(err)
-	}
+	_ = tmpl.Execute(buf, nil)
 
 	// render the template
-	_, err = buf.WriteTo(writer)
+	_, err := buf.WriteTo(writer)
 	if err != nil {
 		logger.Warn.Println(err)
 	}
 }
 
 // createTemplatesCache creates templates cache
-func createTemplatesCache() (map[string]*template.Template, error) {
+func CreateTemplatesCache() (map[string]*template.Template, error) {
 	cache := map[string]*template.Template{}
 
 	// get all the pages templates
