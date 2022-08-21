@@ -1,12 +1,12 @@
 package main
 
 import (
+    "fmt"
     "local/udemy/course-app/pkg/config"
     "local/udemy/course-app/pkg/handlers"
     "local/udemy/course-app/pkg/render"
-    "fmt"
-    "net/http"
     "log"
+    "net/http"
 )
 
 const portNumber = ":8080"

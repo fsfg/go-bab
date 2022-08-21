@@ -1,14 +1,14 @@
 package render
 
 import (
-    "html/template"
-    "net/http"
-    "log"
     "bytes"
-    "path/filepath"
-    "local/udemy/course-app/pkg/logger"
+    "html/template"
     "local/udemy/course-app/pkg/config"
+    "local/udemy/course-app/pkg/logger"
     "local/udemy/course-app/pkg/models"
+    "log"
+    "net/http"
+    "path/filepath"
 )
 
 const pagesTemplatesGlob = "./templates/*.page.tmpl"

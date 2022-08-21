@@ -1,9 +1,9 @@
 package handlers
 
 import (
-    "local/udemy/course-app/pkg/render"
     "local/udemy/course-app/pkg/config"
     "local/udemy/course-app/pkg/models"
+    "local/udemy/course-app/pkg/render"
     "net/http"
 )
 
