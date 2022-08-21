@@ -20,9 +20,14 @@ func NoSurf(next http.Handler) http.Handler {
     csrfHandler.SetBaseCookie(http.Cookie{
         HttpOnly: true,
         Path: "/",
-        Secure: false,
+        Secure: !app.Debug,
         SameSite: http.SameSiteLaxMode,
     })
 
     return csrfHandler
+}
+
+// SessionLoad loads and save the session on every request
+func SessionLoad(next http.Handler) http.Handler {
+    return session.LoadAndSave(next)
 }

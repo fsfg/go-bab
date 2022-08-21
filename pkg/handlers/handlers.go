@@ -29,6 +29,9 @@ func NewHandlers(repo *Repository) {
 
 // Home is the handler for the home page
 func (r *Repository) Home(w http.ResponseWriter, req *http.Request) {
+    remoteAddr := req.RemoteAddr
+    r.App.Session.Put(req.Context(), "remote_addr", remoteAddr)
+
     render.RenderTemplate(w, "home.page.tmpl", &models.TemplateData{})
 }
 
@@ -37,5 +40,9 @@ func (r *Repository) About(w http.ResponseWriter, req *http.Request) {
     stringMap := map[string]string{
         "test": "Hello, again",
     }
+
+    remoteAddr := r.App.Session.GetString(req.Context(), "remote_addr")
+    stringMap["remote_addr"] = remoteAddr
+
     render.RenderTemplate(w, "about.page.tmpl", &models.TemplateData{StringMap: stringMap})
 }

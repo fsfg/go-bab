@@ -12,6 +12,11 @@ About
       <p><a href="/">Home</a></p>
       <h1>This is the about page</h1>
       <p>DATA: {{index .StringMap "test"}}</p>
+      {{if ne (index .StringMap "remote_addr") ""}}
+      <p>{{index .StringMap "remote_addr"}}</p>
+      {{else}}
+      <p>ASDF</p>
+      {{end}}
     </div>
   </div>
 </div>

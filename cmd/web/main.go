@@ -7,13 +7,27 @@ import (
     "local/udemy/course-app/pkg/render"
     "log"
     "net/http"
+    "github.com/alexedwards/scs/v2"
+    "time"
 )
 
 const portNumber = ":8080"
 
+var app config.AppConfig
+var session *scs.SessionManager
+
 // main is the main function
 func main() {
-    var app config.AppConfig
+
+    app.Debug = true
+
+    session = scs.New()
+    session.Lifetime = 24 * time.Hour
+    session.Cookie.Persist = true
+    session.Cookie.SameSite = http.SameSiteLaxMode
+    session.Cookie.Secure = !app.Debug
+
+    app.Session = session
 
     templatesCache, err := render.CreateTemplatesCache()
     if err != nil {
