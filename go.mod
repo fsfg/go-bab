@@ -1,4 +1,4 @@
-module local/udemy/course-app
+module gitlab.com/fsfg/bed-and-breakfast
 
 go 1.19
 

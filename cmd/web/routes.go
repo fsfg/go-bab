@@ -3,8 +3,8 @@ package main
 import (
     "github.com/go-chi/chi/v5"
     "github.com/go-chi/chi/v5/middleware"
-    "local/udemy/course-app/pkg/config"
-    "local/udemy/course-app/pkg/handlers"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/handlers"
     "net/http"
 )
 

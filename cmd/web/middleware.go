@@ -3,7 +3,7 @@ package main
 import (
     "fmt"
     "github.com/justinas/nosurf"
-    "local/udemy/course-app/pkg/logger"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
     "net/http"
 )
 

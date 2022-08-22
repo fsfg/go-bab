@@ -3,9 +3,9 @@ package render
 import (
     "bytes"
     "html/template"
-    "local/udemy/course-app/pkg/config"
-    "local/udemy/course-app/pkg/logger"
-    "local/udemy/course-app/pkg/models"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/models"
     "log"
     "net/http"
     "path/filepath"

@@ -1,9 +1,9 @@
 package handlers
 
 import (
-    "local/udemy/course-app/pkg/config"
-    "local/udemy/course-app/pkg/models"
-    "local/udemy/course-app/pkg/render"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/models"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/render"
     "net/http"
 )
 

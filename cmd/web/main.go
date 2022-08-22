@@ -2,9 +2,9 @@ package main
 
 import (
     "fmt"
-    "local/udemy/course-app/pkg/config"
-    "local/udemy/course-app/pkg/handlers"
-    "local/udemy/course-app/pkg/render"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/handlers"
+    "gitlab.com/fsfg/bed-and-breakfast/pkg/render"
     "log"
     "net/http"
     "github.com/alexedwards/scs/v2"
