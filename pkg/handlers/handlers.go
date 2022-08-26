@@ -46,3 +46,28 @@ func (r *Repository) About(w http.ResponseWriter, req *http.Request) {
 
     render.RenderTemplate(w, "about.page.tmpl", &models.TemplateData{StringMap: stringMap})
 }
+
+// Reservation renders the make a reservation page and displays form
+func (r *Repository) Reservation(w http.ResponseWriter, req *http.Request) {
+    render.RenderTemplate(w, "make-reservation.page.tmpl", &models.TemplateData{})
+}
+
+// Generals renders the room page
+func (r *Repository) Generals(w http.ResponseWriter, req *http.Request) {
+    render.RenderTemplate(w, "generals.page.tmpl", &models.TemplateData{})
+}
+
+// Majors renders the room page
+func (r *Repository) Majors(w http.ResponseWriter, req *http.Request) {
+    render.RenderTemplate(w, "majors.page.tmpl", &models.TemplateData{})
+}
+
+// Availability renders the search availability page
+func (r *Repository) Availability(w http.ResponseWriter, req *http.Request) {
+    render.RenderTemplate(w, "search-availability.page.tmpl", &models.TemplateData{})
+}
+
+// Contact renders the contact page
+func (r *Repository) Contact(w http.ResponseWriter, req *http.Request) {
+    render.RenderTemplate(w, "contact.page.tmpl", &models.TemplateData{})
+}
