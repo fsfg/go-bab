@@ -3,9 +3,9 @@ package render
 import (
     "bytes"
     "github.com/justinas/nosurf"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/models"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/config"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/logger"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/models"
     "html/template"
     "log"
     "net/http"

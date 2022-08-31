@@ -3,8 +3,8 @@ package main
 import (
     "github.com/go-chi/chi/v5"
     "github.com/go-chi/chi/v5/middleware"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/handlers"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/config"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
     "net/http"
 )
 

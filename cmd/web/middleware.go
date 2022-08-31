@@ -3,7 +3,7 @@ package main
 import (
     "fmt"
     "github.com/justinas/nosurf"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/logger"
     "net/http"
 )
 

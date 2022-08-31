@@ -2,9 +2,9 @@ package main
 
 import (
     "fmt"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/handlers"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/render"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/config"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/render"
     "log"
     "net/http"
     "github.com/alexedwards/scs/v2"

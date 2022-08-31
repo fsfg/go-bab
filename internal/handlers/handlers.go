@@ -2,9 +2,9 @@ package handlers
 
 import (
     "fmt"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/models"
-    "gitlab.com/fsfg/bed-and-breakfast/pkg/render"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/config"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/models"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/render"
     "encoding/json"
     "log"
     "net/http"
