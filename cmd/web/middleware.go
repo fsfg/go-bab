@@ -9,7 +9,7 @@ import (
 
 func WriteToConsole(next http.Handler) http.Handler {
     return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-        logger.Info.Println(fmt.Sprintf("%s %s %s", req.RemoteAddr, req.Method, req.URL.Path))
+        logger.Info(fmt.Sprintf("%s %s %s", req.RemoteAddr, req.Method, req.URL.Path))
         next.ServeHTTP(w, req)
     })
 }

@@ -57,7 +57,7 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
     // render the template
     _, err := buf.WriteTo(writer)
     if err != nil {
-        logger.Warn.Println(err)
+        logger.Warn(err)
     }
 }
 
@@ -77,20 +77,20 @@ func CreateTemplatesCache() (map[string]*template.Template, error) {
 
         tmplSet, err := template.New(tmplName).ParseFiles(page)
         if err != nil {
-            logger.Warn.Println(err)
+            logger.Warn(err)
             return cache, err
         }
 
         layouts, err := filepath.Glob(layoutsGlob)
         if err != nil {
-            logger.Warn.Println(err)
+            logger.Warn(err)
             return cache, err
         }
 
         if len(layouts) > 0 {
             tmplSet, err = tmplSet.ParseGlob(layoutsGlob)
             if err != nil {
-                logger.Warn.Println(err)
+                logger.Warn(err)
                 return cache, err
             }
         }
