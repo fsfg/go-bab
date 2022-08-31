@@ -1,13 +1,15 @@
 package main
 
 import (
+    "encoding/gob"
     "fmt"
+    "github.com/alexedwards/scs/v2"
     "gitlab.com/fsfg/bed-and-breakfast/internal/config"
     "gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/models"
     "gitlab.com/fsfg/bed-and-breakfast/internal/render"
     "log"
     "net/http"
-    "github.com/alexedwards/scs/v2"
     "time"
 )
 
@@ -18,6 +20,7 @@ var session *scs.SessionManager
 
 // main is the main function
 func main() {
+    gob.Register(models.Reservation{})
 
     app.Debug = true
 

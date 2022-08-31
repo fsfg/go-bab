@@ -3,6 +3,7 @@ package handlers
 import (
     "fmt"
     "gitlab.com/fsfg/bed-and-breakfast/internal/config"
+    "gitlab.com/fsfg/bed-and-breakfast/internal/forms"
     "gitlab.com/fsfg/bed-and-breakfast/internal/models"
     "gitlab.com/fsfg/bed-and-breakfast/internal/render"
     "encoding/json"
@@ -52,7 +53,50 @@ func (r *Repository) About(w http.ResponseWriter, req *http.Request) {
 
 // Reservation renders the make a reservation page and displays form
 func (r *Repository) Reservation(w http.ResponseWriter, req *http.Request) {
-    render.RenderTemplate(w, req, "make-reservation.page.tmpl", &models.TemplateData{})
+    var emptyReservation models.Reservation
+    data := make(map[string]interface{})
+    data["reservation"] = emptyReservation
+
+    render.RenderTemplate(w, req, "make-reservation.page.tmpl", &models.TemplateData{
+        Form: forms.New(nil),
+        Data: data,
+    })
+}
+
+// PostReservation
+func (r *Repository) PostReservation(w http.ResponseWriter, req *http.Request) {
+    err := req.ParseForm()
+    if err != nil {
+        log.Println(err)
+        return
+    }
+
+    reservation := models.Reservation{
+        FirstName: req.Form.Get("first_name"),
+        LastName: req.Form.Get("last_name"),
+        Email: req.Form.Get("email"),
+        Phone: req.Form.Get("phone"),
+    }
+
+    form := forms.New(req.PostForm)
+
+    form.Required("first_name", "last_name", "email")
+    form.MinLength("first_name", 3, req)
+    form.IsEmail("email")
+
+    if !form.Valid() {
+        data := make(map[string]interface{})
+        data["reservation"] = reservation
+
+        render.RenderTemplate(w, req, "make-reservation.page.tmpl", &models.TemplateData{
+            Form: form,
+            Data: data,
+        })
+        return
+    }
+
+    r.App.Session.Put(req.Context(), "reservation", reservation)
+    http.Redirect(w, req, "/reservation-summary", http.StatusSeeOther)
 }
 
 // Generals renders the room page
@@ -102,4 +146,24 @@ func (r *Repository) AvailabilityJson(w http.ResponseWriter, req *http.Request) 
 // Contact renders the contact page
 func (r *Repository) Contact(w http.ResponseWriter, req *http.Request) {
     render.RenderTemplate(w, req, "contact.page.tmpl", &models.TemplateData{})
+}
+
+//
+func (r *Repository) ReservationSummary(w http.ResponseWriter, req *http.Request) {
+    reservation, ok := r.App.Session.Pop(req.Context(), "reservation").(models.Reservation)
+    if !ok {
+        log.Println("Cannot get item from the Session")
+        r.App.Session.Put(req.Context(), "error", "Cannot get reservation from session")
+        http.Redirect(w, req, "/", http.StatusTemporaryRedirect)
+        return
+    }
+
+    // r.App.Session.Remove(req.Context(), "reservation")
+
+    data := make(map[string]interface{})
+    data["reservation"] = reservation
+
+    render.RenderTemplate(w, req, "reservation-summary.page.tmpl", &models.TemplateData{
+        Data: data,
+    })
 }

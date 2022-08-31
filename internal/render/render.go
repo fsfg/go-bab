@@ -2,6 +2,7 @@ package render
 
 import (
     "bytes"
+    "fmt"
     "github.com/justinas/nosurf"
     "gitlab.com/fsfg/bed-and-breakfast/internal/config"
     "gitlab.com/fsfg/bed-and-breakfast/internal/logger"
@@ -23,6 +24,9 @@ func InitRender(a *config.AppConfig) {
 }
 
 func addDefaultData(tmplData *models.TemplateData, req *http.Request) *models.TemplateData{
+    tmplData.Flash = app.Session.PopString(req.Context(), "flash")
+    tmplData.Warning = app.Session.PopString(req.Context(), "warning")
+    tmplData.Error = app.Session.PopString(req.Context(), "error")
     tmplData.CSRFToken = nosurf.Token(req)
     return tmplData
 }
@@ -40,7 +44,7 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
     // get requested template from cache
     tmpl, ok := cache[tmplName]
     if !ok {
-        log.Fatal(ok)
+        log.Fatal(fmt.Sprintf("Template \"%s\" doesn't exist", tmplName))
     }
 
     // populate default templates data

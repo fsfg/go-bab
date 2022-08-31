@@ -1,5 +1,7 @@
 package models
 
+import "gitlab.com/fsfg/bed-and-breakfast/internal/forms"
+
 // TemplateData holds data sent from handlers to templates
 type TemplateData struct {
     StringMap   map[string]string
@@ -7,7 +9,8 @@ type TemplateData struct {
     FloatMap    map[string]float32
     Data        map[string]interface{}
     CSRFToken   string
-    Falsh       string
+    Flash       string
     Warning     string
     Error       string
+    Form        *forms.Form
 }
