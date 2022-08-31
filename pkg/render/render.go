@@ -2,10 +2,11 @@ package render
 
 import (
     "bytes"
-    "html/template"
+    "github.com/justinas/nosurf"
     "gitlab.com/fsfg/bed-and-breakfast/pkg/config"
     "gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
     "gitlab.com/fsfg/bed-and-breakfast/pkg/models"
+    "html/template"
     "log"
     "net/http"
     "path/filepath"
@@ -21,12 +22,13 @@ func InitRender(a *config.AppConfig) {
     app = a
 }
 
-func addDefaultData(tmplData *models.TemplateData) *models.TemplateData{
+func addDefaultData(tmplData *models.TemplateData, req *http.Request) *models.TemplateData{
+    tmplData.CSRFToken = nosurf.Token(req)
     return tmplData
 }
 
 // RenderTemplate renders a template
-func RenderTemplate(writer http.ResponseWriter, tmplName string, tmplData *models.TemplateData) {
+func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName string, tmplData *models.TemplateData) {
     var cache map[string]*template.Template
 
     if app.UseCache {
@@ -42,7 +44,7 @@ func RenderTemplate(writer http.ResponseWriter, tmplName string, tmplData *model
     }
 
     // populate default templates data
-    tmplData = addDefaultData(tmplData)
+    tmplData = addDefaultData(tmplData, req)
 
     // write template to buffer for errors checking
     buf := new(bytes.Buffer)
