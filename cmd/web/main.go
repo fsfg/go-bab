@@ -20,6 +20,25 @@ var session *scs.SessionManager
 
 // main is the main function
 func main() {
+    err := run()
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    srv := &http.Server {
+        Addr: portNumber,
+        Handler: routes(&app),
+    }
+
+    fmt.Println(fmt.Sprintf("Staring application on port %s", portNumber))
+    err = srv.ListenAndServe()
+
+    if err != nil {
+        log.Fatal(err)
+    }
+}
+
+func run() error {
     gob.Register(models.Reservation{})
 
     app.Debug = true
@@ -34,7 +53,8 @@ func main() {
 
     templatesCache, err := render.CreateTemplatesCache()
     if err != nil {
-        log.Fatal("cannot create templates cache")
+        // log.Fatal("cannot create templates cache")
+        return err
     }
 
     app.TemplatesCache = templatesCache
@@ -45,15 +65,5 @@ func main() {
 
     render.InitRender(&app)
 
-    srv := &http.Server {
-        Addr: portNumber,
-        Handler: routes(&app),
-    }
-
-    fmt.Println(fmt.Sprintf("Staring application on port %s", portNumber))
-    err = srv.ListenAndServe()
-
-    if err != nil {
-        log.Fatal(err)
-    }
+    return nil
 }
