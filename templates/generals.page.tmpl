@@ -1,9 +1,13 @@
 {{template "base" .}}
 
+{{define "title"}}
+General's Quarters
+{{end}}
+
 {{define "content"}}
 
 <div class="container">
-  <div class="row">
+  <!-- <div class="row">
     <div class="col">
       <img src="/static/images/generals-quarters.png" class="img-fluid img-thumbnail mx-auto d-block room-image" alt="room image">
     </div>
@@ -15,10 +19,10 @@
         Your home away form home, set on the majestic waters of the Atlantic Ocean, this will be a vacation to remember.
       </p>
     </div>
-  </div>
-  <div class="row">
+  </div> -->
+  <div class="row mt-4">
     <div class="col text-center">
-      <a id="check-availability-button" href="#!" class="btn btn-success">Check Availability</a>
+      <button id="check-availability-button" type="button" class="btn btn-success">Check General's Quarters Availability</button>
     </div>
   </div>
 </div>
