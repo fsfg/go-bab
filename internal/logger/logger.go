@@ -10,5 +10,5 @@ var Warn = log.New(os.Stdout, "WARNING: ", log.Ldate|log.Ltime|log.Lshortfile).P
 var Error = log.New(os.Stdout, "ERROR: ", log.Ldate|log.Ltime|log.Lshortfile).Println
 
 func Info(v ...any) {
-    info.Println(v)
+    info.Println(v...)
 }
