@@ -1,13 +1,13 @@
 package config
 
 import (
-    "html/template"
-    "github.com/alexedwards/scs/v2"
+	"github.com/alexedwards/scs/v2"
+	"html/template"
 )
 
 type AppConfig struct {
-    TemplatesCache map[string]*template.Template
-    UseCache bool
-    Debug bool
-    Session *scs.SessionManager
+	TemplatesCache map[string]*template.Template
+	UseCache       bool
+	Debug          bool
+	Session        *scs.SessionManager
 }
