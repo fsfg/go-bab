@@ -30,10 +30,10 @@ func TestSessionLoad(t *testing.T) {
     }
 }
 
-func TestWriteToConsole(t *testing.T) {
+func TestLogAccess(t *testing.T) {
     var mh dumbHTTPHandler
 
-    h := WriteToConsole(&mh)
+    h := LogAccess(&mh)
 
     switch v := h.(type) {
     case http.Handler:
