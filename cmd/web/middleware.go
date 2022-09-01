@@ -7,6 +7,7 @@ import (
     "net/http"
 )
 
+// logAccessHandler writes request data to console
 func logAccessHandler(next http.Handler) func(w http.ResponseWriter, req *http.Request) {
     return func(w http.ResponseWriter, req *http.Request) {
         logger.Info(fmt.Sprintf("%s %s %s", req.RemoteAddr, req.Method, req.URL.Path))
@@ -14,10 +15,12 @@ func logAccessHandler(next http.Handler) func(w http.ResponseWriter, req *http.R
     }
 }
 
+// LogAccess logs access attempts
 func LogAccess(next http.Handler) http.Handler {
     return http.HandlerFunc(logAccessHandler(next))
 }
 
+// NoSurf handles CSRF
 func NoSurf(next http.Handler) http.Handler {
     csrfHandler := nosurf.New(next)
 

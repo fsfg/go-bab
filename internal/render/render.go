@@ -13,10 +13,13 @@ import (
     "path/filepath"
 )
 
-const pagesTemplatesGlob = "./templates/*.page.tmpl"
-const layoutsGlob = "./templates/*.layout.tmpl"
+var pathToTemplates = "./templates"
+var pagesTemplatesGlob = fmt.Sprintf("%s/*.page.tmpl", pathToTemplates)
+var layoutsGlob = fmt.Sprintf("%s/*.layout.tmpl", pathToTemplates)
 
 var app *config.AppConfig
+
+var functions = template.FuncMap{}
 
 //
 func InitRender(a *config.AppConfig) {
@@ -61,7 +64,7 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
     }
 }
 
-// createTemplatesCache creates templates cache
+// CreateTemplatesCache creates templates cache
 func CreateTemplatesCache() (map[string]*template.Template, error) {
     cache := map[string]*template.Template{}
 
@@ -75,7 +78,7 @@ func CreateTemplatesCache() (map[string]*template.Template, error) {
     for _, page := range pages {
         tmplName := filepath.Base(page)
 
-        tmplSet, err := template.New(tmplName).ParseFiles(page)
+        tmplSet, err := template.New(tmplName).Funcs(functions).ParseFiles(page)
         if err != nil {
             logger.Warn(err)
             return cache, err
