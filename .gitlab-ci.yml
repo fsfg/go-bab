@@ -1,3 +1,17 @@
+image: golang:1.19-bullseye
+
+cache:
+  paths:
+    - /apt-cache
+    - /go/src/github.com
+    - /go/src/golang.org
+    - /go/src/google.golang.org
+    - /go/src/gopkg.in
+
+stages:
+  - test
+  - build
+
 # You can override the included template(s) by including variable overrides
 # SAST customization: https://docs.gitlab.com/ee/user/application_security/sast/#customizing-the-sast-settings
 # Secret Detection customization: https://docs.gitlab.com/ee/user/application_security/secret_detection/#customizing-settings
@@ -5,18 +19,29 @@
 # Container Scanning customization: https://docs.gitlab.com/ee/user/application_security/container_scanning/#customizing-the-container-scanning-settings
 # Note that environment variables can be set in several places
 # See https://docs.gitlab.com/ee/ci/variables/#cicd-variable-precedence
-
-stages:
-  - test
-
-sast:
-  stage: test
-
-test:
-  stage: test
-  image: golang:1.19-bullseye
-  script:
-    - go test -v ./...
-
 include:
-- template: Security/SAST.gitlab-ci.yml
+  - template: Security/SAST.gitlab-ci.yml
+
+before_script:
+  - mkdir -p /go/src/gitlab.com/pantomath-io /go/src/_/builds
+  - cp -r $CI_PROJECT_DIR /go/src/gitlab.com/pantomath-io/pantomath
+  - ln -s /go/src/gitlab.com/pantomath-io /go/src/_/builds/pantomath-io
+  - make dep
+
+# sast:
+#   stage: test
+
+unit_tests:
+  stage: test
+  script:
+    - make test
+
+suspicious_constructs:
+  stage: test
+  script:
+    - make vet
+
+race_detector:
+  stage: test
+  script:
+    - make race
