@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/logger"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 	"html/template"
 	"log"
 	"net/http"
@@ -22,10 +22,12 @@ var app *config.AppConfig
 
 var functions = template.FuncMap{}
 
+// InitRender sets the config for the template package
 func InitRender(a *config.AppConfig) {
 	app = a
 }
 
+// addDefaultData adds data to template data
 func addDefaultData(tmplData *models.TemplateData, req *http.Request) *models.TemplateData {
 	tmplData.Flash = app.Session.PopString(req.Context(), "flash")
 	tmplData.Warning = app.Session.PopString(req.Context(), "warning")

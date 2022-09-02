@@ -19,6 +19,7 @@ func (err errors) Get(field string) string {
 	return es[0]
 }
 
+// FormatFieldName formats camel-case string to to capitalized space-separated one
 func FormatFieldName(fieldName string) string {
 	var res []string
 

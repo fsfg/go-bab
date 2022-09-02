@@ -5,6 +5,7 @@ import (
 	"html/template"
 )
 
+// AppConfig holds application configuration
 type AppConfig struct {
 	TemplatesCache map[string]*template.Template
 	UseCache       bool

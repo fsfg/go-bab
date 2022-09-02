@@ -8,6 +8,7 @@ import (
 	"net/http"
 )
 
+// routes configures application routes
 func routes(app *config.AppConfig) http.Handler {
 	mux := chi.NewRouter()
 

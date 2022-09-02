@@ -8,6 +8,7 @@ import (
 	"gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
+	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 	"log"
 	"net/http"
 	"time"
@@ -38,6 +39,7 @@ func main() {
 	}
 }
 
+// run sets up the application
 func run() error {
 	gob.Register(models.Reservation{})
 
@@ -53,7 +55,7 @@ func run() error {
 
 	templatesCache, err := render.CreateTemplatesCache()
 	if err != nil {
-		// log.Fatal("cannot create templates cache")
+		logger.Error("cannot create templates cache")
 		return err
 	}
 
