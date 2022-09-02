@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
@@ -34,7 +35,7 @@ func addDefaultData(tmplData *models.TemplateData, req *http.Request) *models.Te
 }
 
 // RenderTemplate renders a template
-func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName string, tmplData *models.TemplateData) {
+func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName string, tmplData *models.TemplateData) error {
 	var cache map[string]*template.Template
 
 	if app.UseCache {
@@ -46,7 +47,7 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
 	// get requested template from cache
 	tmpl, ok := cache[tmplName]
 	if !ok {
-		log.Fatal(fmt.Sprintf("Template \"%s\" doesn't exist", tmplName))
+		return errors.New(fmt.Sprintf("Template \"%s\" doesn't exist", tmplName))
 	}
 
 	// populate default templates data
@@ -54,13 +55,19 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
 
 	// write template to buffer for errors checking
 	buf := new(bytes.Buffer)
-	_ = tmpl.Execute(buf, tmplData)
+	err := tmpl.Execute(buf, tmplData)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	// render the template
-	_, err := buf.WriteTo(writer)
+	_, err = buf.WriteTo(writer)
 	if err != nil {
 		logger.Warn(err)
+		return err
 	}
+
+	return nil
 }
 
 // CreateTemplatesCache creates templates cache
