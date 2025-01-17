@@ -2,9 +2,10 @@ package render
 
 import (
 	"fmt"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 	"net/http"
 	"testing"
+
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
 const flashMsg = "flash message"
@@ -22,7 +23,7 @@ func TestAddDefaultData(t *testing.T) {
 	result := addDefaultData(&tmplData, req)
 
 	if result.Flash != flashMsg {
-		t.Error(fmt.Sprintf("\"%s\" not fount in session", flashMsg))
+		t.Errorf("\"%s\" not fount in session", flashMsg)
 	}
 }
 

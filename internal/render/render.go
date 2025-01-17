@@ -2,16 +2,16 @@ package render
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
-	"github.com/justinas/nosurf"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
-	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 	"html/template"
 	"log"
 	"net/http"
 	"path/filepath"
+
+	"github.com/justinas/nosurf"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 )
 
 var pathToTemplates = "./templates"
@@ -49,7 +49,7 @@ func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName stri
 	// get requested template from cache
 	tmpl, ok := cache[tmplName]
 	if !ok {
-		return errors.New(fmt.Sprintf("Template \"%s\" doesn't exist", tmplName))
+		return fmt.Errorf("template \"%s\" doesn't exist", tmplName)
 	}
 
 	// populate default templates data
