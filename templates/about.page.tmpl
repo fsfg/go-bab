@@ -1,0 +1,21 @@
+{{template "base" .}}
+
+{{define "content"}}
+    <div class="container">
+        <div class="row">
+            <div class="col">
+                <h1>About page</h1>
+
+                <p>{{index .StringMap "test"}}</p>
+
+                <p>
+                    {{if ne (index .StringMap "remote_ip") ""}}
+                        Remote IP address {{ index .StringMap "remote_ip"}}
+                    {{else}}
+                        No IP address set yet. <br> Visit <a href="/">Home page</a>
+                    {{end}}
+                </p>
+            </div>
+        </div>
+    </div>
+{{end}}
