@@ -3,7 +3,6 @@ package forms
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
 	"strings"
 
@@ -14,6 +13,9 @@ import (
 type Form struct {
 	url.Values
 	Errors errors
+	// use a single instance of Validate, it caches struct info
+	// TODO: think of moving this on global level
+	Validate *validator.Validate
 }
 
 // New initilizes a form struct
@@ -21,21 +23,27 @@ func New(data url.Values) *Form {
 	return &Form{
 		data,
 		errors(map[string][]string{}),
+		validator.New(validator.WithRequiredStructEnabled()),
 	}
 }
 
-func (f *Form) Required(fields ...string) {
+func (f *Form) Required(fields ...string) bool {
+	required := true
+
 	for _, field := range fields {
 		value := f.Get(field)
 		if strings.TrimSpace(value) == "" {
-			f.Errors.Add(field, "Cannot be blank")
+			f.Errors.Add(field, "Required")
+			required = false
 		}
 	}
+
+	return required
 }
 
-// Has checks if form field is in post and not empty
-func (f *Form) Has(field string, r *http.Request) bool {
-	x := r.Form.Get(field)
+// Has checks if form field is in the form and not empty
+func (f *Form) Has(field string) bool {
+	x := f.Get(field)
 	if x == "" {
 		f.Errors.Add(field, "Cannot be blank")
 		return false
@@ -48,8 +56,8 @@ func (f *Form) Valid() bool {
 	return len(f.Errors) == 0
 }
 
-func (f *Form) MinLength(field string, length int, r *http.Request) bool {
-	x := r.Form.Get(field)
+func (f *Form) MinLength(field string, length int) bool {
+	x := f.Get(field)
 	if len(x) < length {
 		f.Errors.Add(field, fmt.Sprintf("Must be at least %d characters long", length))
 		return false
@@ -57,14 +65,8 @@ func (f *Form) MinLength(field string, length int, r *http.Request) bool {
 	return true
 }
 
-// use a single instance of Validate, it caches struct info
-var validate *validator.Validate
-
 func (f *Form) IsEmail(field string) bool {
-	// FIXME: do not initialize on every call
-	validate = validator.New(validator.WithRequiredStructEnabled())
-
-	errs := validate.Var(f.Get(field), "required,email")
+	errs := f.Validate.Var(f.Get(field), "required,email")
 	if errs != nil {
 		f.Errors.Add(field, "Invalid email address")
 		return false

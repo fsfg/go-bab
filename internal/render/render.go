@@ -5,7 +5,7 @@ package render
 
 import (
 	"bytes"
-	"fmt"
+	"errors"
 	"html/template"
 	"log"
 	"net/http"
@@ -16,7 +16,11 @@ import (
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
+var functions = template.FuncMap{}
+
 var app *config.AppConfig
+
+var pathToTemplates = "./templates"
 
 // NewTemplates sets the config for the render package
 func NewTemplates(a *config.AppConfig) {
@@ -31,7 +35,7 @@ func addDefaultData(td *models.TemplateData, r *http.Request) *models.TemplateDa
 	return td
 }
 
-func RenderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, td *models.TemplateData) {
+func RenderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, td *models.TemplateData) error {
 	var tc map[string]*template.Template
 
 	if app.UseCache {
@@ -44,7 +48,7 @@ func RenderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, td *mod
 	// get requested template from the cache
 	t, ok := tc[tmpl]
 	if !ok {
-		log.Fatal("Could not get template from the cache")
+		return errors.New("cannot get template from cache")
 	}
 
 	buf := new(bytes.Buffer)
@@ -53,18 +57,20 @@ func RenderTemplate(w http.ResponseWriter, r *http.Request, tmpl string, td *mod
 
 	err := t.Execute(buf, td)
 	if err != nil {
-		fmt.Println(err)
+		log.Fatal(err)
 	}
 
-	// render the template
 	_, err = buf.WriteTo(w)
 	if err != nil {
 		log.Println(err)
+		return err
 	}
+
+	return nil
 }
 
-const pagesGlob = "./templates/*.page.tmpl"
-const layoutsGlob = "./templates/*.layout.tmpl"
+var pagesGlob = pathToTemplates + "/*.page.tmpl"
+var layoutsGlob = pathToTemplates + "/*.layout.tmpl"
 
 func CreateTemplateCache() (map[string]*template.Template, error) {
 	// myCache := make(map[string]*template.Template)
@@ -77,7 +83,7 @@ func CreateTemplateCache() (map[string]*template.Template, error) {
 
 	for _, page := range pages {
 		name := filepath.Base(page)
-		ts /*templates set*/, err := template.New(name).ParseFiles((page))
+		ts /*templates set*/, err := template.New(name).Funcs(functions).ParseFiles((page))
 		if err != nil {
 			return myCache, err
 		}
