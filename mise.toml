@@ -1,0 +1,8 @@
+[tools]
+go = "1.26.2"
+
+[env]
+PROJECT_NAME = "bed-and-breakfast"
+PKG = "gitlab.com/fsfg/{{env.PROJECT_NAME}}"
+
+[tasks]
