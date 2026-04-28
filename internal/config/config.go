@@ -9,6 +9,7 @@ import (
 )
 
 type AppConfig struct {
+	ErrorLog      *log.Logger
 	InfoLog       *log.Logger
 	InProduction  bool
 	Session       *scs.SessionManager
