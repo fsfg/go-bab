@@ -10,6 +10,7 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/driver"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
@@ -20,14 +21,13 @@ const portNumber = ":8080"
 
 var app config.AppConfig
 var session *scs.SessionManager
-var infoLog *log.Logger
-var errorLog *log.Logger
 
 func main() {
-	err := run()
+	db, err := run()
 	if err != nil {
 		log.Fatal(err)
 	}
+	defer db.SQL.Close()
 
 	fmt.Printf("Starting application on port %s\n", portNumber)
 
@@ -41,18 +41,28 @@ func main() {
 	log.Fatal(err)
 }
 
-func run() error {
+func run() (*driver.DB, error) {
 
 	// Allow to put Reservation into Session
 	gob.Register(models.Reservation{})
+	gob.Register(models.Restriction{})
+	gob.Register(models.Room{})
+	gob.Register(models.User{})
 
 	// change this to true when in production
 	app.InProduction = false
 
-	app.InfoLog = log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime)
+	app.InfoLog = log.New(
+		os.Stdout,
+		"INFO\t",
+		log.Ldate|log.Ltime,
+	)
 
-	errorLog = log.New(os.Stdout, "ERROR\t", log.Ldate|log.Ltime|log.Lshortfile)
-	app.ErrorLog = errorLog
+	app.ErrorLog = log.New(
+		os.Stdout,
+		"ERROR\t",
+		log.Ldate|log.Ltime|log.Lshortfile,
+	)
 
 	session = scs.New()
 	session.Lifetime = 24 * time.Hour
@@ -62,21 +72,29 @@ func run() error {
 
 	app.Session = session
 
+	log.Println("Connecting to database...")
+	db, err := driver.ConnectSQL(os.Getenv("DATABASE_URL"))
+	if err != nil {
+		app.ErrorLog.Println("Cannot connect to database")
+		return nil, err
+	}
+	log.Println("Connected to database")
+
 	tc, err := render.CreateTemplateCache()
 	if err != nil {
-		log.Fatal("Cannot create templates cache", err)
-		return err
+		app.ErrorLog.Println("Cannot create templates cache")
+		return nil, err
 	}
 
 	app.TemplateCache = tc
 	app.UseCache = false
 
-	repo := handlers.NewRepo(&app)
+	repo := handlers.NewRepo(&app, db)
 	handlers.NewHandlers(repo)
 
-	render.NewTemplates(&app)
+	render.NewRenderer(&app)
 
 	helpers.NewHelpers(&app)
 
-	return nil
+	return db, nil
 }

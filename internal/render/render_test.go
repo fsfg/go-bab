@@ -55,19 +55,19 @@ func TestRenderTemplate(t *testing.T) {
 		t.Error(err)
 	}
 
-	err = RenderTemplate(&ww, r, "home.page.tmpl", &models.TemplateData{})
+	err = Template(&ww, r, "home.page.tmpl", &models.TemplateData{})
 	if err != nil {
 		t.Error("error writing templates to browser")
 	}
 
-	err = RenderTemplate(&ww, r, "non-existing.page.tmpl", &models.TemplateData{})
+	err = Template(&ww, r, "non-existing.page.tmpl", &models.TemplateData{})
 	if err == nil {
 		t.Error("rendered template that does not exist")
 	}
 }
 
 func TestNewTemplates(t *testing.T) {
-	NewTemplates(&testApp)
+	NewRenderer(&testApp)
 }
 
 func TestCreateTemplateCache(t *testing.T) {
