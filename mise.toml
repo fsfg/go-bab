@@ -2,7 +2,11 @@
 go = "1.26.2"
 
 [env]
+_.file = '.env'
 PROJECT_NAME = "bed-and-breakfast"
 PKG = "gitlab.com/fsfg/{{env.PROJECT_NAME}}"
+GOOSE_MIGRATION_DIR = "migrations"
+GOOSE_DRIVER = "postgres"
+GOOSE_DBSTRING = "postgres://{{env.POSTGRES_USER}}:{{env.POSTGRES_PASSWORD}}@localhost:5432/{{env.PROJECT_NAME}}_db?sslmode=disable"
 
 [tasks]
