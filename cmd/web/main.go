@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alexedwards/scs/v2"
+	"github.com/gofrs/uuid/v5"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/driver"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/handlers"
@@ -48,11 +49,12 @@ func main() {
 
 func run() (*driver.DB, error) {
 
-	// Allow to put Reservation into Session
+	// Allow to put those into Session
 	gob.Register(models.Reservation{})
 	gob.Register(models.Restriction{})
 	gob.Register(models.Room{})
 	gob.Register(models.User{})
+	gob.Register(uuid.UUID{})
 
 	mailChan := make(chan models.MailData)
 	app.MailChan = mailChan

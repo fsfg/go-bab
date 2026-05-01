@@ -14,4 +14,8 @@ type DatabaseRepo interface {
 	SearchAvailabilityByDatesByRoomID(start, end time.Time, roomID uuid.UUID) (bool, error)
 	SearchAvailabilityForAllRooms(start, end time.Time) ([]models.Room, error)
 	GetRoomByID(roomID uuid.UUID) (models.Room, error)
+
+	GetUserByID(userID uuid.UUID) (models.User, error)
+	UpdateUser(user models.User) (models.User, error)
+	Authenticate(email, testPassword string) (uuid.UUID, string, error)
 }

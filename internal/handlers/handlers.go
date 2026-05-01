@@ -416,3 +416,72 @@ func (m *Repository) ReservationSummary(w http.ResponseWriter, r *http.Request) 
 	})
 
 }
+
+func (m *Repository) ShowLogin(w http.ResponseWriter, r *http.Request) {
+	if helpers.IsAuthenticated(r) {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	}
+
+	render.Template(w, r, "login.page.tmpl", &models.TemplateData{
+		Form: forms.New(nil),
+	})
+
+}
+
+// PostShowLogin logs in the user
+func (m *Repository) PostShowLogin(w http.ResponseWriter, r *http.Request) {
+	if err := m.App.Session.RenewToken(r.Context()); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		render.Template(w, r, "login.page.tmpl", &models.TemplateData{
+			Form: &forms.Form{},
+		})
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		render.Template(w, r, "login.page.tmpl", &models.TemplateData{
+			Form: &forms.Form{},
+		})
+		return
+	}
+
+	form := forms.New(r.PostForm)
+	form.Required("email", "password")
+	form.IsEmail("email")
+
+	if !form.Valid() {
+		w.WriteHeader(http.StatusBadRequest)
+		render.Template(w, r, "login.page.tmpl", &models.TemplateData{
+			Form: form,
+		})
+		return
+	}
+
+	userID, _, err := m.DB.Authenticate(
+		r.Form.Get("email"),
+		r.Form.Get("password"),
+	)
+	if err != nil {
+		m.App.Session.Put(r.Context(), "error", "Invalid login credentials")
+		http.Redirect(w, r, "/user/login", http.StatusSeeOther)
+		return
+	}
+
+	m.App.Session.Put(r.Context(), "user_id", userID)
+	m.App.Session.Put(r.Context(), "flash", "Logged In Successfully")
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (m *Repository) Logout(w http.ResponseWriter, r *http.Request) {
+	_ = m.App.Session.Destroy(r.Context())
+	_ = m.App.Session.RenewToken(r.Context())
+
+	m.App.Session.Put(r.Context(), "flash", "Logged Out")
+
+	http.Redirect(w, r, "/user/login", http.StatusSeeOther)
+}
+
+func (m *Repository) AdminDashboard(w http.ResponseWriter, r *http.Request) {
+	render.Template(w, r, "admin-dashboard.page.tmpl", &models.TemplateData{})
+}

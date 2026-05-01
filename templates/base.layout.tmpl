@@ -68,6 +68,13 @@
                     <li class="nav-item">
                         <a class="nav-link" href="/contact">Contact</a>
                     </li>
+                    <li class="nav-item">
+                        {{if .IsAuthenticated}}
+                        <a href="/user/logout" tabindex="-1" aria-disabled="true" class="nav-link">Logout</a>
+                        {{else}}
+                        <a href="/user/login" tabindex="-1" aria-disabled="true" class="nav-link">Login</a>
+                        {{end}}
+                    </li>
                 </ul>
             </div>
         </nav>

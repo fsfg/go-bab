@@ -47,3 +47,24 @@ func (m *testDBRepo) GetRoomByID(roomID uuid.UUID) (models.Room, error) {
 	}
 	return room, nil
 }
+
+func (m *testDBRepo) GetUserByID(userID uuid.UUID) (models.User, error) {
+	var user models.User
+
+	return user, nil
+}
+
+func (m *testDBRepo) UpdateUser(user models.User) (models.User, error) {
+	var updatedUser models.User
+
+	return updatedUser, nil
+}
+
+// Authenticate authenticates a user
+func (m *testDBRepo) Authenticate(email, testPassword string) (uuid.UUID, string, error) {
+
+	var id uuid.UUID
+	var hashedPassword string
+
+	return id, hashedPassword, nil
+}
