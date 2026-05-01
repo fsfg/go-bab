@@ -4,6 +4,7 @@ package handlers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -182,6 +183,41 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
+
+	// Send notifications
+	message := models.MailData{
+		From:    "me@here.com",
+		To:      reservation.Email,
+		Subject: "Reservation Confirmation",
+		Content: fmt.Sprintf(
+			`
+			<strong>Reservation Confirmation</strong><br><br><br>
+			Dear %s,<br><br>
+			This is to confirm your %s reservation from %s to %s.
+			`,
+			fmt.Sprintf("%s %s", reservation.FirstName, reservation.LastName),
+			reservation.Room.RoomName,
+			reservation.StartDate.Format(layout),
+			reservation.EndDate.Format(layout),
+		),
+	}
+	m.App.MailChan <- message
+
+	message = models.MailData{
+		From:    "me@here.com",
+		To:      "me@here.com",
+		Subject: "Reservation Notification",
+		Content: fmt.Sprintf(
+			`
+			<strong>Reservation Notification</strong><br><br><br>
+			A reservation has been made for %s from %s to %s.
+			`,
+			reservation.Room.RoomName,
+			reservation.StartDate.Format(layout),
+			reservation.EndDate.Format(layout),
+		),
+	}
+	m.App.MailChan <- message
 
 	m.App.Session.Put(r.Context(), "reservation", reservation)
 
