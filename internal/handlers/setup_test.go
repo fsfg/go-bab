@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"testing"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
@@ -17,13 +18,21 @@ import (
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/repository/dbrepo"
 )
 
 var app config.AppConfig
 var session *scs.SessionManager
 var functions = template.FuncMap{}
 
-func getRoutes() http.Handler {
+func NewTestingRepo(a *config.AppConfig) *Repository {
+	return &Repository{
+		App: a,
+		DB:  dbrepo.NewTestingRepo(a),
+	}
+}
+
+func TestMain(m *testing.M) {
 	// Allow to put Reservation into Session
 	gob.Register(models.Reservation{})
 
@@ -50,17 +59,21 @@ func getRoutes() http.Handler {
 	app.TemplateCache = tc
 	app.UseCache = true
 
-	repo := NewRepo(&app)
+	repo := NewTestingRepo(&app)
 	NewHandlers(repo)
 
 	render.NewRenderer(&app)
+
+	os.Exit(m.Run())
+}
+
+func getRoutes() http.Handler {
 
 	mux := chi.NewRouter()
 
 	mux.Use(middleware.Recoverer)
 	// mux.Use(NoSurf)
 	mux.Use(SessionLoad)
-	mux.Use(WriteToConsole)
 
 	mux.Get("/", Repo.Home)
 	mux.Get("/about", Repo.About)

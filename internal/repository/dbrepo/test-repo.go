@@ -1,0 +1,49 @@
+package dbrepo
+
+import (
+	"errors"
+	"log"
+	"time"
+
+	"github.com/gofrs/uuid/v5"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+)
+
+func (m *testDBRepo) InsertReservation(res models.Reservation) (uuid.UUID, error) {
+	if res.RoomID.IsNil() {
+		return uuid.UUID{}, errors.New("error")
+	}
+
+	result, err := uuid.NewV4()
+	if err != nil {
+		log.Fatal(err)
+	}
+	return result, nil
+}
+
+func (m *testDBRepo) InsertRoomRestriction(rr models.RoomRestriction) error {
+	if rr.RestrictionID.IsNil() {
+		return errors.New("error")
+	}
+	return nil
+}
+
+func (m *testDBRepo) SearchAvailabilityByDatesByRoomID(start, end time.Time, roomID uuid.UUID) (bool, error) {
+	if roomID.IsNil() {
+		return false, nil
+
+	}
+	return true, nil
+}
+
+func (m *testDBRepo) SearchAvailabilityForAllRooms(start, end time.Time) ([]models.Room, error) {
+	return []models.Room{}, nil
+}
+
+func (m *testDBRepo) GetRoomByID(roomID uuid.UUID) (models.Room, error) {
+	var room models.Room
+	if roomID.IsNil() {
+		return room, errors.New("error")
+	}
+	return room, nil
+}

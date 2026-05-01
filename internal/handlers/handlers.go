@@ -68,15 +68,15 @@ func (m *Repository) About(w http.ResponseWriter, r *http.Request) {
 func (m *Repository) Reservation(w http.ResponseWriter, r *http.Request) {
 	reservation, ok := m.App.Session.Get(r.Context(), "reservation").(models.Reservation)
 	if !ok {
-		m.App.ErrorLog.Println("cannot get reservation from session")
 		m.App.Session.Put(r.Context(), "error", "Unable to get reservation")
-		http.Redirect(w, r, "/search-availability", http.StatusTemporaryRedirect)
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
 
 	room, err := m.DB.GetRoomByID(reservation.RoomID)
 	if err != nil {
-		helpers.ServerError(w, err)
+		m.App.Session.Put(r.Context(), "error", "Unable to find a room")
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
 
@@ -100,24 +100,23 @@ func (m *Repository) Reservation(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+var restrictionIDString = "b805a109-2732-4a3f-95a5-92f99b4d6bb8" //TODO:
+
 // PostReservation handles the posting of the reservation form
 func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
-	reservation, ok := m.App.Session.Get(r.Context(), "reservation").(models.Reservation)
-	if !ok {
-		helpers.ServerError(w, errors.New("cannot get reservation from session"))
-		return
-	}
-
 	err := r.ParseForm()
 	if err != nil {
-		helpers.ServerError(w, err)
+		m.App.Session.Put(r.Context(), "error", "Failed to parse the form")
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
 
-	reservation.FirstName = r.Form.Get("first_name")
-	reservation.LastName = r.Form.Get("last_name")
-	reservation.Email = r.Form.Get("email")
-	reservation.Phone = r.Form.Get("phone")
+	reservation, ok := m.App.Session.Get(r.Context(), "reservation").(models.Reservation)
+	if !ok {
+		m.App.Session.Put(r.Context(), "error", "Unable to get reservation")
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
+		return
+	}
 
 	form := forms.New(r.PostForm)
 
@@ -132,9 +131,11 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 	form.MinLength("first_name", 2)
 	form.MinLength("last_name", 3)
 	form.IsEmail("email")
-	// TODO: `start_date` and `end_date` must be dates actually
-	// TODO: ensure that `end_date` lte `start_date`
-	// TODO: `room_id` must exists
+
+	reservation.FirstName = r.Form.Get("first_name")
+	reservation.LastName = r.Form.Get("last_name")
+	reservation.Email = r.Form.Get("email")
+	reservation.Phone = r.Form.Get("phone")
 
 	if !form.Valid() {
 		data := map[string]any{}
@@ -152,13 +153,15 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 
 	newReservationID, err := m.DB.InsertReservation(reservation)
 	if err != nil {
-		helpers.ServerError(w, err)
+		m.App.ErrorLog.Printf("failed to save a reservation\n%s", err.Error())
+		m.App.Session.Put(r.Context(), "error", "Failed to save reservation")
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
 
 	reservation.ID = newReservationID
 
-	restrictionID, _ := uuid.FromString("b805a109-2732-4a3f-95a5-92f99b4d6bb8") // TODO:
+	restrictionID, _ := uuid.FromString(restrictionIDString)
 	roomRestriction := models.RoomRestriction{
 		StartDate:     reservation.StartDate,
 		EndDate:       reservation.EndDate,
@@ -167,9 +170,16 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 		RestrictionID: restrictionID,
 	}
 
+	// TODO: consider transaction
 	err = m.DB.InsertRoomRestriction(roomRestriction)
 	if err != nil {
-		helpers.ServerError(w, err)
+		m.App.ErrorLog.Printf(
+			"failed to save a room restriction with reservation: %s\n%s",
+			roomRestriction.ReservationID,
+			err.Error(),
+		)
+		m.App.Session.Put(r.Context(), "error", "Failed to insert room restriction")
+		http.Redirect(w, r, "/", http.StatusTemporaryRedirect)
 		return
 	}
 
@@ -241,7 +251,7 @@ func (m *Repository) ChooseRoom(w http.ResponseWriter, r *http.Request) {
 	reservation, ok := m.App.Session.Get(r.Context(), "reservation").(models.Reservation)
 	if !ok {
 		m.App.Session.Put(r.Context(), "error", "Cannot get reservation")
-		helpers.ServerError(w, errors.New("Cannot get reservation"))
+		helpers.ServerError(w, errors.New("cannot get reservation"))
 		http.Redirect(w, r, "/search-availability", http.StatusTemporaryRedirect)
 		return
 	}
@@ -293,13 +303,36 @@ type jsonResponse struct {
 
 // AvailabilityJSON handles requests for availability and sends JSON response
 func (m *Repository) AvailabilityJSON(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseForm()
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		w.Header().Set("Content-Type", "application/json")
+		resp := jsonResponse{
+			OK:      false,
+			Message: "Internal Server Error",
+		}
+		out, _ := json.Marshal(resp)
+		w.Write(out)
+		return
+	}
+
 	startDateRaw := r.Form.Get("start")
 	startDate, _ := time.Parse(layout, startDateRaw)
 	endDateRaw := r.Form.Get("end")
 	endDate, _ := time.Parse(layout, endDateRaw)
 	roomID, _ := uuid.FromString(r.Form.Get("room_id"))
 
-	available, _ := m.DB.SearchAvailabilityByDatesByRoomID(startDate, endDate, roomID)
+	available, err := m.DB.SearchAvailabilityByDatesByRoomID(startDate, endDate, roomID)
+	if err != nil || !available {
+		resp := jsonResponse{
+			OK:      false,
+			Message: "No availability",
+		}
+		out, _ := json.Marshal(resp)
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(out)
+		return
+	}
 
 	resp := jsonResponse{
 		OK:        available,
@@ -309,12 +342,7 @@ func (m *Repository) AvailabilityJSON(w http.ResponseWriter, r *http.Request) {
 		RoomID:    roomID,
 	}
 
-	out, err := json.Marshal(resp)
-	if err != nil {
-		helpers.ServerError(w, err)
-		return
-	}
-
+	out, _ := json.Marshal(resp)
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(out)
 }
