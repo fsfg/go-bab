@@ -13,10 +13,16 @@ import (
 
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
-var functions = template.FuncMap{}
+var functions = template.FuncMap{
+	"humanDate":  helpers.HumanDate,
+	"formatDate": helpers.FormatDate,
+	"iterate":    helpers.Iterate,
+	"add":        helpers.Add,
+}
 
 var app *config.AppConfig
 

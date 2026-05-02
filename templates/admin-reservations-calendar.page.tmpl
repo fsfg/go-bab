@@ -1,0 +1,57 @@
+{{template "admin" .}}
+
+{{define "page-title"}}
+Reservation Calendar
+{{end}}
+
+{{define "content"}}
+{{$next := index .Data "next"}}
+{{$now := index .Data "now"}}
+{{$prev := index .Data "prev"}}
+{{$rooms := index .Data "rooms"}}
+{{$dim := index .IntMap "days_in_month"}}
+<div class="col-md-12">
+    <div class="text-center">
+        <h3>{{formatDate $now "January"}} {{formatDate $now "2006"}}</h3>
+    </div>
+    <div class="float-start">
+        <a
+            href="/admin/reservations-calendar?y={{formatDate $prev "2006"}}&m={{formatDate $prev "01"}}"
+            role="button"
+            class="btn btn-secondary btn-sm">
+                &lt;&lt;
+        </a>
+    </div>
+    <div class="float-end">
+        <a
+            href="/admin/reservations-calendar?y={{formatDate $next "2006"}}&m={{formatDate $next "01"}}"
+            role="button"
+            class="btn btn-secondary btn-sm">
+                &gt;&gt;
+        </a>
+    </div>
+    <div class="clearfix"></div>
+    {{range $rooms}}
+        {{$roomID := .ID}}
+        <h4 class="mt-4 mb-2">{{.RoomName}}</h4>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm">
+                <tr class="table-dark">
+                    {{range $index := iterate $dim}}
+                    <td class="text-centered">
+                        {{add $index 1}}
+                    </td>
+                    {{end}}
+                </tr>
+                <tr>
+                    {{range $index := iterate $dim}}
+                    <td class="text-centered">
+                        <input type="checkbox">
+                    </td>
+                    {{end}}
+                </tr>
+            </table>
+        </div>
+    {{end}}
+</div>
+{{end}}

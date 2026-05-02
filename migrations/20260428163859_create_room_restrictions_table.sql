@@ -7,7 +7,7 @@ CREATE TABLE room_restrictions (
     room_id         UUID        NOT NULL REFERENCES rooms(id)
         ON DELETE NO ACTION
         ON UPDATE CASCADE,
-    reservation_id  UUID        NOT NULL REFERENCES reservations(id)
+    reservation_id  UUID        REFERENCES reservations(id)
         ON DELETE CASCADE
         ON UPDATE CASCADE,
     restriction_id  UUID        NOT NULL REFERENCES restrictions(id)

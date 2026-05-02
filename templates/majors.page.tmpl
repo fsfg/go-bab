@@ -30,6 +30,6 @@
 
 {{define "js"}}
 <script>
-    AddCheckAvailabilityEvent("7ed0bb86-e96d-4a19-8c33-2e7a2a01e394") // TODO:
+    AddCheckAvailabilityEvent("{{.CSRFToken}}", "7ed0bb86-e96d-4a19-8c33-2e7a2a01e394") // TODO:
 </script>
 {{end}}

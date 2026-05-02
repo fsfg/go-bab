@@ -70,7 +70,16 @@
                     </li>
                     <li class="nav-item">
                         {{if .IsAuthenticated}}
-                        <a href="/user/logout" tabindex="-1" aria-disabled="true" class="nav-link">Logout</a>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdownMenuLink" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                Admin
+                            </a>
+                            <div class="dropdown-menu" aria-labelledby="navbarDropdownMenuLink">
+                                <a class="dropdown-item" href="/admin/dashboard">Dashboard</a>
+                                <a class="dropdown-item" href="/user/logout">Logout</a>
+                            </div>
+                        </li>
+
                         {{else}}
                         <a href="/user/login" tabindex="-1" aria-disabled="true" class="nav-link">Login</a>
                         {{end}}

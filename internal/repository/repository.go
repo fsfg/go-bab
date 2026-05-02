@@ -18,4 +18,13 @@ type DatabaseRepo interface {
 	GetUserByID(userID uuid.UUID) (models.User, error)
 	UpdateUser(user models.User) (models.User, error)
 	Authenticate(email, testPassword string) (uuid.UUID, string, error)
+	ListReservations(params struct {
+		NewOnly bool
+	}) ([]models.Reservation, error)
+	GetReservationByID(reservationID uuid.UUID) (models.Reservation, error)
+	UpdateReservation(reservation models.Reservation) error
+	DeleteReservation(reservationID uuid.UUID) error
+	ChangeReservationState(reservationID uuid.UUID, processed bool) error
+	ListRooms() ([]models.Room, error)
+	GetRestrictionsForRoomByDate(roomID uuid.UUID, start, end time.Time) ([]models.RoomRestriction, error)
 }

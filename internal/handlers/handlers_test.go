@@ -10,10 +10,10 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/gofrs/uuid/v5"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/driver"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
@@ -127,8 +127,8 @@ func TestRepository_Reservation(t *testing.T) {
 func TestRepository_PostReservation(t *testing.T) {
 	startDateRaw := "2050-01-01"
 	endDateRaw := "2050-01-02"
-	startDate, _ := time.Parse(layout, startDateRaw)
-	endDate, _ := time.Parse(layout, endDateRaw)
+	startDate, _ := helpers.ParseDate(startDateRaw)
+	endDate, _ := helpers.ParseDate(endDateRaw)
 
 	roomID, err := uuid.NewV4()
 	if err != nil {

@@ -276,3 +276,277 @@ func (m *postgresDBRepo) Authenticate(email, testPassword string) (uuid.UUID, st
 
 	return id, hashedPassword, nil
 }
+
+func (m *postgresDBRepo) ListReservations(params struct {
+	NewOnly bool
+}) ([]models.Reservation, error) {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	var reservations []models.Reservation
+
+	// TODO: add pagination
+	query := `
+	SELECT
+		r.id, r.first_name, r.last_name, r.email, r.phone,
+		r.start_date, r.end_date, r.room_id,
+		r.created_at, r.updated_at, r.processed,
+		rm.id, rm.room_name
+	FROM reservations r
+	LEFT JOIN rooms rm ON (r.room_id = rm.id)
+	`
+	if params.NewOnly {
+		query = query + ` WHERE NOT r.processed`
+	}
+	query = query + ` ORDER BY r.start_date ASC;`
+
+	rows, err := m.DB.QueryContext(ctx, query)
+	if err != nil {
+		return reservations, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var reservation models.Reservation
+		if err = rows.Scan(
+			&reservation.ID,
+			&reservation.FirstName,
+			&reservation.LastName,
+			&reservation.Email,
+			&reservation.Phone,
+			&reservation.StartDate,
+			&reservation.EndDate,
+			&reservation.RoomID,
+			&reservation.CreatedAt,
+			&reservation.UpdatedAt,
+			&reservation.Processed,
+			&reservation.Room.ID,
+			&reservation.Room.RoomName,
+		); err != nil {
+			return reservations, err
+		}
+		reservations = append(reservations, reservation)
+	}
+	if err == rows.Err() {
+		return reservations, err
+	}
+
+	return reservations, nil
+}
+
+func (m *postgresDBRepo) GetReservationByID(reservationID uuid.UUID) (models.Reservation, error) {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	var reservation models.Reservation
+
+	query := `
+	SELECT
+		r.id, r.first_name, r.last_name, r.email, r.phone,
+		r.start_date, r.end_date, r.room_id,
+		r.created_at, r.updated_at, r.processed,
+		rm.id, rm.room_name
+	FROM reservations r
+	LEFT JOIN rooms rm ON (r.room_id = rm.id)
+	WHERE r.id = $1;
+	`
+
+	if err := m.DB.QueryRowContext(ctx, query, reservationID).Scan(
+		&reservation.ID,
+		&reservation.FirstName,
+		&reservation.LastName,
+		&reservation.Email,
+		&reservation.Phone,
+		&reservation.StartDate,
+		&reservation.EndDate,
+		&reservation.RoomID,
+		&reservation.CreatedAt,
+		&reservation.UpdatedAt,
+		&reservation.Processed,
+		&reservation.Room.ID,
+		&reservation.Room.RoomName,
+	); err != nil {
+		return reservation, err
+	}
+
+	return reservation, nil
+}
+
+func (m *postgresDBRepo) UpdateReservation(reservation models.Reservation) error {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	query := `
+	UPDATE reservations
+	SET first_name = $2, last_name = $3, email = $4, phone = $5
+	WHERE id = $1;
+	`
+
+	if _, err := m.DB.ExecContext(
+		ctx,
+		query,
+		reservation.ID,
+		reservation.FirstName,
+		reservation.LastName,
+		reservation.Email,
+		reservation.Phone,
+	); err == nil {
+		return err
+	}
+
+	return nil
+}
+
+func (m *postgresDBRepo) DeleteReservation(reservationID uuid.UUID) error {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	query := `
+	DELETE FROM reservations
+	WHERE id = $1;
+	`
+
+	if _, err := m.DB.ExecContext(
+		ctx,
+		query,
+		reservationID,
+	); err == nil {
+		return err
+	}
+
+	return nil
+}
+
+// ChangeReservationState updates Reservations.Processed
+func (m *postgresDBRepo) ChangeReservationState(reservationID uuid.UUID, processed bool) error {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	query := `
+	UPDATE reservations
+	SET processed = $2
+	WHERE id = $1;
+	`
+
+	if _, err := m.DB.ExecContext(
+		ctx,
+		query,
+		reservationID,
+		processed,
+	); err == nil {
+		return err
+	}
+
+	return nil
+}
+
+func (m *postgresDBRepo) ListRooms() ([]models.Room, error) {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	var rooms []models.Room
+
+	query := `
+	SELECT id, room_name
+	FROM rooms
+	ORDER BY room_name;`
+
+	rows, err := m.DB.QueryContext(ctx, query)
+	if err != nil {
+		return rooms, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var room models.Room
+		if err = rows.Scan(
+			&room.ID,
+			&room.RoomName,
+		); err != nil {
+			return rooms, err
+		}
+		rooms = append(rooms, room)
+	}
+	if err == rows.Err() {
+		return rooms, err
+	}
+
+	return rooms, nil
+}
+
+func (m *postgresDBRepo) GetRestrictionsForRoomByDate(
+	roomID uuid.UUID,
+	start, end time.Time,
+) ([]models.RoomRestriction, error) {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	var roomRestrictions []models.RoomRestriction
+
+	query := `
+	SELECT
+		id,
+		start_date,
+		end_date,
+		-- requires "uuid-ossp" extension to be enavled
+		COALESCE(reservation_id, uuid_nil()),
+		restriction_id,
+		room_id
+	FROM room_restrictions
+	WHERE
+		room_id = $1 AND $2 < end_date AND $3 >= start_date;
+	`
+
+	rows, err := m.DB.QueryContext(
+		ctx,
+		query,
+		roomID,
+		start,
+		end,
+	)
+	if err != nil {
+		return roomRestrictions, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var rr models.RoomRestriction
+		if err = rows.Scan(
+			&rr.ID,
+			rr.StartDate,
+			rr.EndDate,
+			rr.ReservationID,
+			rr.RestrictionID,
+			rr.RoomID,
+		); err != nil {
+			return roomRestrictions, err
+		}
+		roomRestrictions = append(roomRestrictions, rr)
+	}
+	if err == rows.Err() {
+		return roomRestrictions, err
+	}
+
+	return roomRestrictions, nil
+}

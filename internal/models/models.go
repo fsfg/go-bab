@@ -48,6 +48,7 @@ type Reservation struct {
 	Phone     string
 	StartDate time.Time
 	EndDate   time.Time
+	Processed bool
 	RoomID    uuid.UUID
 	CreatedAt time.Time
 	UpdatedAt time.Time

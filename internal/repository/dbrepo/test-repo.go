@@ -68,3 +68,36 @@ func (m *testDBRepo) Authenticate(email, testPassword string) (uuid.UUID, string
 
 	return id, hashedPassword, nil
 }
+
+func (m *testDBRepo) ListReservations(params struct {
+	NewOnly bool
+}) ([]models.Reservation, error) {
+	return []models.Reservation{}, nil
+}
+
+func (m *testDBRepo) GetReservationByID(reservationID uuid.UUID) (models.Reservation, error) {
+	return models.Reservation{}, nil
+}
+
+func (m *testDBRepo) UpdateReservation(reservation models.Reservation) error {
+	return nil
+}
+
+func (m *testDBRepo) DeleteReservation(reservationID uuid.UUID) error {
+	return nil
+}
+
+func (m *testDBRepo) ChangeReservationState(reservationID uuid.UUID, processed bool) error {
+	return nil
+}
+
+func (m *testDBRepo) ListRooms() ([]models.Room, error) {
+	return []models.Room{}, nil
+}
+
+func (m *testDBRepo) GetRestrictionsForRoomByDate(
+	roomID uuid.UUID,
+	start, end time.Time,
+) ([]models.RoomRestriction, error) {
+	return []models.RoomRestriction{}, nil
+}

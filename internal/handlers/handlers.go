@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -19,9 +20,6 @@ import (
 	"gitlab.com/fsfg/bed-and-breakfast/internal/repository"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/repository/dbrepo"
 )
-
-// 2006-01-02 -- Mon Jan 2 15:04:05 -0700 MST 2006
-const layout = "2006-01-02"
 
 // Repository is the repository type
 type Repository struct {
@@ -90,8 +88,8 @@ func (m *Repository) Reservation(w http.ResponseWriter, r *http.Request) {
 	}
 
 	stringMap := map[string]string{
-		"startDate": reservation.StartDate.Format(layout),
-		"endDate":   reservation.EndDate.Format(layout),
+		"startDate": helpers.HumanDate(reservation.StartDate),
+		"endDate":   helpers.HumanDate(reservation.EndDate),
 	}
 
 	render.Template(w, r, "make-reservation.page.tmpl", &models.TemplateData{
@@ -197,8 +195,8 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 			`,
 			fmt.Sprintf("%s %s", reservation.FirstName, reservation.LastName),
 			reservation.Room.RoomName,
-			reservation.StartDate.Format(layout),
-			reservation.EndDate.Format(layout),
+			helpers.HumanDate(reservation.StartDate),
+			helpers.HumanDate(reservation.EndDate),
 		),
 	}
 	m.App.MailChan <- message
@@ -213,8 +211,8 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 			A reservation has been made for %s from %s to %s.
 			`,
 			reservation.Room.RoomName,
-			reservation.StartDate.Format(layout),
-			reservation.EndDate.Format(layout),
+			helpers.HumanDate(reservation.StartDate),
+			helpers.HumanDate(reservation.EndDate),
 		),
 	}
 	m.App.MailChan <- message
@@ -241,13 +239,13 @@ func (m *Repository) Availability(w http.ResponseWriter, r *http.Request) {
 
 func (m *Repository) PostAvailability(w http.ResponseWriter, r *http.Request) {
 
-	start, err := time.Parse(layout, r.Form.Get("start"))
+	start, err := helpers.ParseDate(r.Form.Get("start"))
 	if err != nil {
 		helpers.ServerError(w, err)
 		return
 	}
 
-	end, err := time.Parse(layout, r.Form.Get("end"))
+	end, err := helpers.ParseDate(r.Form.Get("end"))
 	if err != nil {
 		helpers.ServerError(w, err)
 		return
@@ -306,9 +304,9 @@ func (m *Repository) BookRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	startDateRaw := r.URL.Query().Get("s")
-	startDate, _ := time.Parse(layout, startDateRaw)
+	startDate, _ := helpers.ParseDate(startDateRaw)
 	endDateRaw := r.URL.Query().Get("e")
-	endDate, _ := time.Parse(layout, endDateRaw)
+	endDate, _ := helpers.ParseDate(endDateRaw)
 
 	reservation := models.Reservation{
 		RoomID:    roomID,
@@ -353,9 +351,9 @@ func (m *Repository) AvailabilityJSON(w http.ResponseWriter, r *http.Request) {
 	}
 
 	startDateRaw := r.Form.Get("start")
-	startDate, _ := time.Parse(layout, startDateRaw)
+	startDate, _ := helpers.ParseDate(startDateRaw)
 	endDateRaw := r.Form.Get("end")
-	endDate, _ := time.Parse(layout, endDateRaw)
+	endDate, _ := helpers.ParseDate(endDateRaw)
 	roomID, _ := uuid.FromString(r.Form.Get("room_id"))
 
 	available, err := m.DB.SearchAvailabilityByDatesByRoomID(startDate, endDate, roomID)
@@ -406,8 +404,8 @@ func (m *Repository) ReservationSummary(w http.ResponseWriter, r *http.Request) 
 	}
 
 	stringMap := map[string]string{
-		"startDate": reservation.StartDate.Format(layout),
-		"endDate":   reservation.EndDate.Format(layout),
+		"startDate": helpers.HumanDate(reservation.StartDate),
+		"endDate":   helpers.HumanDate(reservation.EndDate),
 	}
 
 	render.Template(w, r, "reservation-summary.page.tmpl", &models.TemplateData{
@@ -470,7 +468,7 @@ func (m *Repository) PostShowLogin(w http.ResponseWriter, r *http.Request) {
 
 	m.App.Session.Put(r.Context(), "user_id", userID)
 	m.App.Session.Put(r.Context(), "flash", "Logged In Successfully")
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/dashboard", http.StatusSeeOther)
 }
 
 func (m *Repository) Logout(w http.ResponseWriter, r *http.Request) {
@@ -484,4 +482,222 @@ func (m *Repository) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (m *Repository) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	render.Template(w, r, "admin-dashboard.page.tmpl", &models.TemplateData{})
+}
+
+func (m *Repository) AdminNewReservations(w http.ResponseWriter, r *http.Request) {
+	params := struct {
+		NewOnly bool
+	}{
+		NewOnly: true,
+	}
+	reservations, err := m.DB.ListReservations(params)
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	render.Template(w, r, "admin-new-reservations.page.tmpl", &models.TemplateData{
+		Data: map[string]any{
+			"reservations": reservations,
+		},
+	})
+}
+
+func (m *Repository) AdminAllReservations(w http.ResponseWriter, r *http.Request) {
+	params := struct{ NewOnly bool }{}
+	reservations, err := m.DB.ListReservations(params)
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	render.Template(w, r, "admin-all-reservations.page.tmpl", &models.TemplateData{
+		Data: map[string]any{
+			"reservations": reservations,
+		},
+	})
+}
+
+func (m *Repository) AdminShowReservation(w http.ResponseWriter, r *http.Request) {
+	src := chi.URLParam(r, "src")
+
+	reservationID, err := uuid.FromString(chi.URLParam(r, "id"))
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	reservation, err := m.DB.GetReservationByID(reservationID)
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	render.Template(w, r, "admin-show-reservations.page.tmpl", &models.TemplateData{
+		Data: map[string]any{
+			"reservation": reservation,
+		},
+		Form: forms.New(nil),
+		StringMap: map[string]string{
+			"src": src,
+		},
+	})
+}
+
+func (m *Repository) AdminPostShowReservation(w http.ResponseWriter, r *http.Request) {
+	src := chi.URLParam(r, "src")
+
+	reservationID, err := uuid.FromString(chi.URLParam(r, "id"))
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	reservation, err := m.DB.GetReservationByID(reservationID)
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	form := forms.New(r.PostForm)
+
+	form.Required(
+		"first_name",
+		"last_name",
+		"email",
+	)
+	form.IsEmail("email")
+
+	reservation.FirstName = r.Form.Get("first_name")
+	reservation.LastName = r.Form.Get("last_name")
+	reservation.Email = r.Form.Get("email")
+	reservation.Phone = r.Form.Get("phone")
+
+	if !form.Valid() {
+		w.WriteHeader(http.StatusBadRequest)
+
+		render.Template(w, r, "admin-show-reservations.page.tmpl", &models.TemplateData{
+			Data: map[string]any{
+				"reservation": reservation,
+			},
+			Form: form,
+		})
+
+		return
+	}
+
+	if err := m.DB.UpdateReservation(reservation); err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	m.App.Session.Put(
+		r.Context(),
+		"flash",
+		fmt.Sprintf(
+			"<a href=\"/admin/reservations-%s/%s\">Reservation</a> changes saved",
+			src,
+			reservation.ID,
+		),
+	)
+
+	http.Redirect(w, r, fmt.Sprintf("/admin/reservations-%s", src), http.StatusSeeOther)
+}
+
+// AdminProcessReservation marks a reservation as processed
+func (m *Repository) AdminProcessReservation(w http.ResponseWriter, r *http.Request) {
+	src := chi.URLParam(r, "src")
+
+	reservationID, err := uuid.FromString(chi.URLParam(r, "id"))
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	if err := m.DB.ChangeReservationState(reservationID, true); err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	m.App.Session.Put(
+		r.Context(),
+		"flash",
+		fmt.Sprintf(
+			"<a href=\"/admin/reservations-%s/%s\">Reservation</a> marked as processed",
+			src,
+			reservationID,
+		),
+	)
+
+	http.Redirect(w, r, fmt.Sprintf("/admin/reservations-%s", src), http.StatusSeeOther)
+}
+
+func (m *Repository) AdminDeleteReservation(w http.ResponseWriter, r *http.Request) {
+	src := chi.URLParam(r, "src")
+
+	reservationID, err := uuid.FromString(chi.URLParam(r, "id"))
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	if err := m.DB.DeleteReservation(reservationID); err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	m.App.Session.Put(r.Context(), "warning", "Deleted")
+
+	http.Redirect(w, r, fmt.Sprintf("/admin/reservations-%s", src), http.StatusSeeOther)
+}
+
+func (m *Repository) AdminReservationsCalendar(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+
+	if r.URL.Query().Get("y") != "" {
+		year, _ := strconv.Atoi(r.URL.Query().Get("y"))
+		month, _ := strconv.Atoi(r.URL.Query().Get("m"))
+		now = time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	}
+
+	next := now.AddDate(0, 1, 0)
+	prev := now.AddDate(0, -1, 0)
+
+	// Get the first and the last days of the month
+	currentYear, CurrentMonth, _ := now.Date()
+	currentLocation := now.Location()
+	firstOfMonth := time.Date(
+		currentYear,
+		CurrentMonth,
+		1,
+		0,
+		0,
+		0,
+		0,
+		currentLocation,
+	)
+	lastOfMonth := firstOfMonth.AddDate(0, 0, -1)
+
+	rooms, err := m.DB.ListRooms()
+	if err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+
+	render.Template(w, r, "admin-reservations-calendar.page.tmpl", &models.TemplateData{
+		Data: map[string]any{
+			"next":  next,
+			"now":   now,
+			"prev":  prev,
+			"rooms": rooms,
+		},
+		IntMap: map[string]int{
+			"days_in_month": lastOfMonth.Day(),
+		},
+	})
 }
