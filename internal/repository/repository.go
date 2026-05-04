@@ -27,4 +27,5 @@ type DatabaseRepo interface {
 	ChangeReservationState(reservationID uuid.UUID, processed bool) error
 	ListRooms() ([]models.Room, error)
 	GetRestrictionsForRoomByDate(roomID uuid.UUID, start, end time.Time) ([]models.RoomRestriction, error)
+	DeleteRoomRestriction(id uuid.UUID) error
 }

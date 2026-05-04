@@ -8,6 +8,8 @@ CREATE TABLE reservations (
     start_date      DATE            NOT NULL,
     end_date        DATE            NOT NULL,
 
+    processed       BOOLEAN         NOT NULL DEFAULT FALSE,
+
     room_id         UUID            NOT NULL REFERENCES rooms(id)
         ON DELETE NO ACTION
         ON UPDATE CASCADE,

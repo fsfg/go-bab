@@ -22,9 +22,6 @@ func (m *testDBRepo) InsertReservation(res models.Reservation) (uuid.UUID, error
 }
 
 func (m *testDBRepo) InsertRoomRestriction(rr models.RoomRestriction) error {
-	if rr.RestrictionID.IsNil() {
-		return errors.New("error")
-	}
 	return nil
 }
 
@@ -100,4 +97,8 @@ func (m *testDBRepo) GetRestrictionsForRoomByDate(
 	start, end time.Time,
 ) ([]models.RoomRestriction, error) {
 	return []models.RoomRestriction{}, nil
+}
+
+func (m *testDBRepo) DeleteRoomRestriction(id uuid.UUID) error {
+	return nil
 }

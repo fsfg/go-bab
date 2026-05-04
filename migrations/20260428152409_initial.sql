@@ -10,5 +10,10 @@ END;
 $$ LANGUAGE plpgsql;
 -- +goose StatementEnd
 
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+
 -- +goose Down
 DROP FUNCTION IF EXISTS set_updated_at() CASCADE ;
+
+DROP EXTENSION IF EXISTS "uuid-ossp";

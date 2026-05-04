@@ -10,12 +10,11 @@ CREATE TABLE room_restrictions (
     reservation_id  UUID        REFERENCES reservations(id)
         ON DELETE CASCADE
         ON UPDATE CASCADE,
-    restriction_id  UUID        NOT NULL REFERENCES restrictions(id)
-        ON DELETE NO ACTION
-        ON UPDATE CASCADE,
 
     created_at      TIMESTAMP   NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC'),
-    updated_at      TIMESTAMP   NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')
+    updated_at      TIMESTAMP   NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC'),
+
+    UNIQUE (room_id, start_date, end_date)
 );
 
 -- Attach `set_updated_at` to the table

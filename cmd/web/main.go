@@ -51,7 +51,6 @@ func run() (*driver.DB, error) {
 
 	// Allow to put those into Session
 	gob.Register(models.Reservation{})
-	gob.Register(models.Restriction{})
 	gob.Register(models.Room{})
 	gob.Register(models.User{})
 	gob.Register(uuid.UUID{})

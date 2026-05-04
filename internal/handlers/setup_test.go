@@ -8,14 +8,17 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/alexedwards/scs/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/gofrs/uuid/v5"
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/repository/dbrepo"
@@ -23,7 +26,14 @@ import (
 
 var app config.AppConfig
 var session *scs.SessionManager
-var functions = template.FuncMap{}
+
+var functions = template.FuncMap{
+	"humanDate":  helpers.HumanDate,
+	"formatDate": helpers.FormatDate,
+	"iterate":    helpers.Iterate,
+	"add":        helpers.Add,
+	"itoa":       strconv.Itoa,
+}
 
 func NewTestingRepo(a *config.AppConfig) *Repository {
 	return &Repository{
@@ -35,6 +45,9 @@ func NewTestingRepo(a *config.AppConfig) *Repository {
 func TestMain(m *testing.M) {
 	// Allow to put Reservation into Session
 	gob.Register(models.Reservation{})
+	gob.Register(models.Room{})
+	gob.Register(models.User{})
+	gob.Register(uuid.UUID{})
 
 	// change this to true when in production
 	app.InProduction = false
@@ -104,6 +117,18 @@ func getRoutes() http.Handler {
 	fileServer := http.FileServer(http.Dir("./static/"))
 	mux.Handle("/static/*", http.StripPrefix("/static", fileServer))
 
+	mux.Get("/user/login", Repo.ShowLogin)
+	mux.Post("/user/login", Repo.PostShowLogin)
+	mux.Get("/user/logout", Repo.Logout)
+
+	mux.Get("/admin/dashboard", Repo.AdminDashboard)
+	mux.Get("/admin/reservations-{src}", Repo.AdminReservations)
+	mux.Get("/admin/reservations-{src}/{id}", Repo.AdminShowReservation)
+	mux.Post("/admin/reservations-{src}/{id}", Repo.AdminPostShowReservation)
+	mux.Get("/admin/process-reservation-{src}/{id}", Repo.AdminProcessReservation)
+	mux.Get("/admin/delete-reservation-{src}/{id}", Repo.AdminDeleteReservation)
+	mux.Get("/admin/reservations-calendar", Repo.AdminReservationsCalendar)
+	mux.Post("/admin/reservations-calendar", Repo.AdminPostReservationsCalendar)
 	return mux
 }
 

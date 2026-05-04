@@ -1,8 +1,6 @@
 {{template "base" .}}
 
 {{define "content"}}
-{{$startDate := index .StringMap "startDate"}}
-{{$endDate := index .StringMap "endDate"}}
 {{$res := index .Data "reservation"}}
 <div class="container">
     <div class="row">
@@ -11,14 +9,14 @@
             <p>
                 <strong>Reservation Details</strong><br/>
                 Room: {{$res.Room.RoomName}}<br/>
-                Arrival: {{$startDate}}<br/>
-                Departure:: {{$endDate}}
+                Arrival: {{humanDate $res.StartDate}}<br/>
+                Departure:: {{humanDate $res.EfndDate}}
             </p>
             <form action="/make-reservation" method="post"  class="" novalidate>
                 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
 
-                <input type="hidden" name="start_date" value="{{$startDate}}">
-                <input type="hidden" name="end_date" value="{{$endDate}}">
+                <input type="hidden" name="start_date" value="{{humanDate $res.StartDate}}">
+                <input type="hidden" name="end_date" value="{{humanDate $res.EndDate}}">
                 <input type="hidden" name="room_id" value="{{$res.RoomID}}">
 
                 <div class="form-group mt-3">

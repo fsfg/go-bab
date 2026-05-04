@@ -16,6 +16,7 @@ import (
 	"gitlab.com/fsfg/bed-and-breakfast/internal/forms"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models/enums"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/repository"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/repository/dbrepo"
@@ -87,19 +88,11 @@ func (m *Repository) Reservation(w http.ResponseWriter, r *http.Request) {
 		"reservation": reservation,
 	}
 
-	stringMap := map[string]string{
-		"startDate": helpers.HumanDate(reservation.StartDate),
-		"endDate":   helpers.HumanDate(reservation.EndDate),
-	}
-
 	render.Template(w, r, "make-reservation.page.tmpl", &models.TemplateData{
-		Form:      forms.New(nil),
-		Data:      data,
-		StringMap: stringMap,
+		Form: forms.New(nil),
+		Data: data,
 	})
 }
-
-var restrictionIDString = "b805a109-2732-4a3f-95a5-92f99b4d6bb8" //TODO:
 
 // PostReservation handles the posting of the reservation form
 func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
@@ -160,13 +153,11 @@ func (m *Repository) PostReservation(w http.ResponseWriter, r *http.Request) {
 
 	reservation.ID = newReservationID
 
-	restrictionID, _ := uuid.FromString(restrictionIDString)
 	roomRestriction := models.RoomRestriction{
 		StartDate:     reservation.StartDate,
 		EndDate:       reservation.EndDate,
 		RoomID:        reservation.RoomID,
 		ReservationID: newReservationID,
-		RestrictionID: restrictionID,
 	}
 
 	// TODO: consider transaction
@@ -484,12 +475,20 @@ func (m *Repository) AdminDashboard(w http.ResponseWriter, r *http.Request) {
 	render.Template(w, r, "admin-dashboard.page.tmpl", &models.TemplateData{})
 }
 
-func (m *Repository) AdminNewReservations(w http.ResponseWriter, r *http.Request) {
-	params := struct {
+func (m *Repository) AdminReservations(w http.ResponseWriter, r *http.Request) {
+	src := chi.URLParam(r, "src")
+
+	var params struct {
 		NewOnly bool
-	}{
-		NewOnly: true,
 	}
+
+	switch src {
+	case "all":
+		params.NewOnly = false
+	case "new":
+		params.NewOnly = true
+	}
+
 	reservations, err := m.DB.ListReservations(params)
 	if err != nil {
 		helpers.ServerError(w, err)
@@ -497,21 +496,6 @@ func (m *Repository) AdminNewReservations(w http.ResponseWriter, r *http.Request
 	}
 
 	render.Template(w, r, "admin-new-reservations.page.tmpl", &models.TemplateData{
-		Data: map[string]any{
-			"reservations": reservations,
-		},
-	})
-}
-
-func (m *Repository) AdminAllReservations(w http.ResponseWriter, r *http.Request) {
-	params := struct{ NewOnly bool }{}
-	reservations, err := m.DB.ListReservations(params)
-	if err != nil {
-		helpers.ServerError(w, err)
-		return
-	}
-
-	render.Template(w, r, "admin-all-reservations.page.tmpl", &models.TemplateData{
 		Data: map[string]any{
 			"reservations": reservations,
 		},
@@ -657,12 +641,24 @@ func (m *Repository) AdminDeleteReservation(w http.ResponseWriter, r *http.Reque
 }
 
 func (m *Repository) AdminReservationsCalendar(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
+	var now time.Time
 
-	if r.URL.Query().Get("y") != "" {
-		year, _ := strconv.Atoi(r.URL.Query().Get("y"))
-		month, _ := strconv.Atoi(r.URL.Query().Get("m"))
-		now = time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.UTC)
+	yearString := r.URL.Query().Get("y")
+	monthString := r.URL.Query().Get("m")
+	if yearString == "" || monthString == "" {
+		now = time.Now()
+	} else {
+		year, err := strconv.Atoi(yearString)
+		if err != nil {
+			helpers.ServerError(w, err)
+			return
+		}
+		month, err := strconv.Atoi(monthString)
+		if err != nil {
+			helpers.ServerError(w, err)
+			return
+		}
+		now = time.Date(year, time.Month(month), now.Day(), 0, 0, 0, 0, time.UTC)
 	}
 
 	next := now.AddDate(0, 1, 0)
@@ -681,7 +677,7 @@ func (m *Repository) AdminReservationsCalendar(w http.ResponseWriter, r *http.Re
 		0,
 		currentLocation,
 	)
-	lastOfMonth := firstOfMonth.AddDate(0, 0, -1)
+	lastOfMonth := firstOfMonth.AddDate(0, 1, -1)
 
 	rooms, err := m.DB.ListRooms()
 	if err != nil {
@@ -689,15 +685,136 @@ func (m *Repository) AdminReservationsCalendar(w http.ResponseWriter, r *http.Re
 		return
 	}
 
+	data := map[string]any{
+		"next":  next,
+		"now":   now,
+		"prev":  prev,
+		"rooms": rooms,
+	}
+
+	for _, room := range rooms {
+		restrictionsMap := map[string]struct {
+			ID            uuid.UUID
+			Type          enums.RestrictionType
+			ReservationID uuid.UUID
+		}{}
+
+		roomRestrictions, err := m.DB.GetRestrictionsForRoomByDate(
+			room.ID,
+			firstOfMonth,
+			lastOfMonth,
+		)
+		if err != nil {
+			helpers.ServerError(w, err)
+			return
+		}
+
+		for _, rr := range roomRestrictions {
+			for d := rr.StartDate; !d.After(rr.EndDate); d = d.AddDate(0, 0, 1) {
+				restrictionsMap[d.Format("2")] = struct {
+					ID            uuid.UUID
+					Type          enums.RestrictionType
+					ReservationID uuid.UUID
+				}{
+					ID:            rr.ID,
+					Type:          rr.Type(),
+					ReservationID: rr.ReservationID,
+				}
+			}
+		}
+
+		data[fmt.Sprintf("restrictions_%s", room.ID.String())] = restrictionsMap
+	}
+
 	render.Template(w, r, "admin-reservations-calendar.page.tmpl", &models.TemplateData{
-		Data: map[string]any{
-			"next":  next,
-			"now":   now,
-			"prev":  prev,
-			"rooms": rooms,
-		},
+		Data: data,
 		IntMap: map[string]int{
 			"days_in_month": lastOfMonth.Day(),
 		},
 	})
+}
+
+func (m *Repository) AdminPostReservationsCalendar(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		helpers.ServerError(w, err)
+		return
+	}
+	form := forms.New(r.PostForm)
+
+	block := r.Form.Get("block")
+
+	var year string
+	var month string
+
+	form.Required("date")
+
+	if !form.Valid() {
+		helpers.ServerError(w, errors.New("inavlid form"))
+		return
+	}
+
+	dateString := r.Form.Get("date")
+	date, _ := time.Parse("2006-01-2", dateString)
+	year = helpers.FormatDate(date, "2006")
+	month = helpers.FormatDate(date, "01")
+
+	switch block {
+	case "":
+		form.Required("restriction_id")
+
+		restrictionID, err := uuid.FromString(r.Form.Get("restriction_id"))
+		if err != nil {
+			form.Errors.Add("room_id", "invalid room restriction id")
+		}
+
+		if !form.Valid() {
+			helpers.ServerError(w, errors.New("inavlid form"))
+			return
+		}
+
+		err = m.DB.DeleteRoomRestriction(restrictionID)
+		if err != nil {
+			helpers.ServerError(w, err)
+			return
+		}
+	case "on":
+		form.Required("room_id")
+
+		roomID, err := uuid.FromString(r.Form.Get("room_id"))
+		if err != nil {
+			form.Errors.Add("room_id", "invalid room id")
+		}
+
+		if !form.Valid() {
+			helpers.ServerError(w, errors.New("inavlid form"))
+			return
+		}
+
+		room, err := m.DB.GetRoomByID(roomID)
+		if err != nil {
+			helpers.ServerError(w, errors.New("room not found"))
+		}
+
+		err = m.DB.InsertRoomRestriction(models.RoomRestriction{
+			StartDate: date,
+			EndDate:   date,
+			RoomID:    room.ID,
+		})
+		if err != nil {
+			m.App.ErrorLog.Printf(
+				"failed to save a room restriction\n%s",
+				err.Error(),
+			)
+			helpers.ServerError(w, err)
+			return
+		}
+	}
+
+	m.App.Session.Put(r.Context(), "flash", "Saved")
+	http.Redirect(
+		w,
+		r,
+		fmt.Sprintf("/admin/reservations-calendar?y=%s&m=%s", year, month),
+		http.StatusSeeOther,
+	)
 }

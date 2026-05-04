@@ -1,9 +1,11 @@
 package models
 
 import (
+	"errors"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models/enums"
 )
 
 // User is the user model
@@ -18,6 +20,22 @@ type User struct {
 	UpdatedAt   time.Time
 }
 
+// Access maps access_level from database to enums.AccessLevel type
+func (u *User) Access() (enums.AccessLevel, error) {
+	switch u.AccessLevel {
+	case 3:
+		return enums.User, nil
+	case 2:
+		return enums.Stuff, nil
+	case 1:
+		return enums.Admin, nil
+	default:
+		var unknown enums.AccessLevel
+		return unknown, errors.New("unexpected access level")
+	}
+
+}
+
 // Room is the room model
 type Room struct {
 	ID        uuid.UUID
@@ -27,16 +45,6 @@ type Room struct {
 
 	RoomRestrictions []RoomRestriction
 	Reservations     []Reservation
-}
-
-// Restriction is the restriction model
-type Restriction struct {
-	ID              uuid.UUID
-	RestrictionName string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-
-	RoomRestrictions []RoomRestriction
 }
 
 // Reservation is the reservation model
@@ -65,13 +73,19 @@ type RoomRestriction struct {
 	EndDate       time.Time
 	RoomID        uuid.UUID
 	ReservationID uuid.UUID
-	RestrictionID uuid.UUID
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 
 	Room        Room
 	Reservation Reservation
-	Restriction Restriction
+}
+
+// Type returns room restriction type
+func (rr *RoomRestriction) Type() enums.RestrictionType {
+	if !rr.ReservationID.IsNil() {
+		return enums.ReservationRestriction
+	}
+	return enums.OwnerBlockRestriction
 }
 
 // MailData holds an email message

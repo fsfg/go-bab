@@ -54,21 +54,36 @@ func (m *postgresDBRepo) InsertRoomRestriction(rr models.RoomRestriction) error 
 	)
 	defer cancel()
 
-	stmt := `
+	query := `
 	INSERT INTO room_restrictions
-	(start_date, end_date, room_id, reservation_id, restriction_id)
-	VALUES ($1, $2, $3, $4, $5)
-	RETURNING id
 	`
+
+	var args []any
+	if !rr.ReservationID.IsNil() {
+		query = query + `
+		(start_date, end_date, room_id, reservation_id)
+		VALUES ($1, $2, $3, $4)
+		`
+		args = []any{rr.StartDate,
+			rr.EndDate,
+			rr.RoomID,
+			rr.ReservationID,
+		}
+	} else {
+		query = query + `
+		(start_date, end_date, room_id)
+		VALUES ($1, $2, $3)
+		`
+		args = []any{rr.StartDate,
+			rr.EndDate,
+			rr.RoomID,
+		}
+	}
 
 	_, err := m.DB.ExecContext(
 		ctx,
-		stmt,
-		rr.StartDate,
-		rr.EndDate,
-		rr.RoomID,
-		rr.ReservationID,
-		rr.RestrictionID,
+		query,
+		args...,
 	)
 	if err != nil {
 		return err
@@ -511,11 +526,10 @@ func (m *postgresDBRepo) GetRestrictionsForRoomByDate(
 		end_date,
 		-- requires "uuid-ossp" extension to be enavled
 		COALESCE(reservation_id, uuid_nil()),
-		restriction_id,
 		room_id
 	FROM room_restrictions
 	WHERE
-		room_id = $1 AND $2 < end_date AND $3 >= start_date;
+		room_id = $1 AND $2 <= end_date AND $3 >= start_date;
 	`
 
 	rows, err := m.DB.QueryContext(
@@ -534,11 +548,10 @@ func (m *postgresDBRepo) GetRestrictionsForRoomByDate(
 		var rr models.RoomRestriction
 		if err = rows.Scan(
 			&rr.ID,
-			rr.StartDate,
-			rr.EndDate,
-			rr.ReservationID,
-			rr.RestrictionID,
-			rr.RoomID,
+			&rr.StartDate,
+			&rr.EndDate,
+			&rr.ReservationID,
+			&rr.RoomID,
 		); err != nil {
 			return roomRestrictions, err
 		}
@@ -549,4 +562,27 @@ func (m *postgresDBRepo) GetRestrictionsForRoomByDate(
 	}
 
 	return roomRestrictions, nil
+}
+
+func (m *postgresDBRepo) DeleteRoomRestriction(id uuid.UUID) error {
+	ctx, cancel := context.WithTimeout(
+		context.Background(),
+		3*time.Second,
+	)
+	defer cancel()
+
+	query := `
+	DELETE FROM room_restrictions
+	WHERE id = $1;
+	`
+
+	if _, err := m.DB.ExecContext(
+		ctx,
+		query,
+		id,
+	); err == nil {
+		return err
+	}
+
+	return nil
 }

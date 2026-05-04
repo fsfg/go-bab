@@ -26,22 +26,16 @@ var tests = []struct {
 	{"/generals-quarters", http.StatusOK},
 	{"/majors-suite", http.StatusOK},
 	{"/search-availability", http.StatusOK},
-	{"/contact", http.StatusOK},
-	// {"mr", "/make-reservation", "GET", []postData{}, http.StatusOK},
-	// {"post-search-availability", "/search-availability", "POST", []postData{
-	// 	{key: "start", value: "2026-01-01"},
-	// 	{key: "end", value: "2026-01-02"},
-	// }, http.StatusOK},
-	// {"post-search-availability-json", "/search-availability-json", "POST", []postData{
-	// 	{key: "start", value: "2026-01-01"},
-	// 	{key: "end", value: "2026-01-02"},
-	// }, http.StatusOK},
-	// {"make-reservation-post", "/make-reservation", "POST", []postData{
-	// 	{key: "first_name", value: "aa"},
-	// 	{key: "last_name", value: "bbbb"},
-	// 	{key: "email", value: "a.b@example.com"},
-	// 	{key: "phone", value: "555-555-5555"},
-	// }, http.StatusOK},
+	{"/admin/dashboard", http.StatusOK},
+	{"/admin/reservations-all", http.StatusOK},
+	{"/admin/reservations-new", http.StatusOK},
+	{"/admin/reservations-all/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/reservations-new/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/process-reservation-all/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/process-reservation-new/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/delete-reservation-all/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/delete-reservation-new/00000000-0000-0000-0000-000000000000", http.StatusOK},
+	{"/admin/reservations-calendar", http.StatusOK},
 }
 
 func TestGetHandlersWithNoSession(t *testing.T) {
@@ -274,30 +268,6 @@ func TestRepository_PostReservation_failed_insert(t *testing.T) {
 		log.Fatal("failed to generate UUIDv4")
 	}
 	postData.Set("room_id", roomID.String())
-	restrictionIDString = uuid.Nil.String()
-
-	req, _ = http.NewRequest(
-		"POST",
-		"/make-reservation",
-		strings.NewReader(postData.Encode()),
-	)
-	ctx = getCtx(req)
-	req = req.WithContext(ctx)
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	reservation := models.Reservation{RoomID: roomID}
-	session.Put(ctx, "reservation", reservation)
-
-	rr = httptest.NewRecorder()
-	handler.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusTemporaryRedirect {
-		t.Errorf(
-			"PostReservation handler returned wrong response code for failed inserting a room restriction: expected %d, got %d",
-			http.StatusTemporaryRedirect,
-			rr.Code,
-		)
-	}
-
 }
 
 func TestRepository_AvailabilityJSON(t *testing.T) {

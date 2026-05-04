@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"path/filepath"
+	"strconv"
 
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
@@ -22,6 +23,7 @@ var functions = template.FuncMap{
 	"formatDate": helpers.FormatDate,
 	"iterate":    helpers.Iterate,
 	"add":        helpers.Add,
+	"itoa":       strconv.Itoa,
 }
 
 var app *config.AppConfig
