@@ -9,3 +9,5 @@
 
 
 ### Enable Git hooks with `git config core.hooksPath .githooks/`
+
+TODO: Add createsuperuser CLI command
