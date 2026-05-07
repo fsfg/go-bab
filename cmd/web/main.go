@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/gob"
+	"flag"
 	"fmt"
 	"log"
 	"net/http"
@@ -55,11 +56,17 @@ func run() (*driver.DB, error) {
 	gob.Register(models.User{})
 	gob.Register(uuid.UUID{})
 
+	// Read flags
+	inProduction := flag.Bool("production", true, "Application is in production mode")
+	useCache := flag.Bool("cache", true, "Use template cache")
+
+	flag.Parse()
+
 	mailChan := make(chan models.MailData)
 	app.MailChan = mailChan
 
 	// change this to true when in production
-	app.InProduction = false
+	app.InProduction = *inProduction
 
 	app.InfoLog = log.New(
 		os.Stdout,
@@ -96,7 +103,7 @@ func run() (*driver.DB, error) {
 	}
 
 	app.TemplateCache = tc
-	app.UseCache = false
+	app.UseCache = *useCache
 
 	repo := handlers.NewRepo(&app, db)
 	handlers.NewHandlers(repo)

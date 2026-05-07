@@ -10,7 +10,7 @@
                 <strong>Reservation Details</strong><br/>
                 Room: {{$res.Room.RoomName}}<br/>
                 Arrival: {{humanDate $res.StartDate}}<br/>
-                Departure:: {{humanDate $res.EfndDate}}
+                Departure:: {{humanDate $res.EndDate}}
             </p>
             <form action="/make-reservation" method="post"  class="" novalidate>
                 <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">

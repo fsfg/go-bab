@@ -38,4 +38,4 @@ build:
 	@go build -o ${BIN} cmd/web/*.go
 
 run: build
-	./${BIN}
+	./${BIN} -production=false -cache=false
