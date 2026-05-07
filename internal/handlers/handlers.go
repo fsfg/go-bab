@@ -495,9 +495,12 @@ func (m *Repository) AdminReservations(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.Template(w, r, "admin-new-reservations.page.tmpl", &models.TemplateData{
+	render.Template(w, r, ("admin-reservations.page.tmpl"), &models.TemplateData{
 		Data: map[string]any{
 			"reservations": reservations,
+		},
+		StringMap: map[string]string{
+			"src": src,
 		},
 	})
 }
