@@ -24,11 +24,11 @@ type User struct {
 func (u *User) Access() (enums.AccessLevel, error) {
 	switch u.AccessLevel {
 	case 3:
-		return enums.User, nil
+		return enums.AccessLevelUser, nil
 	case 2:
-		return enums.Stuff, nil
+		return enums.AccessLevelStuff, nil
 	case 1:
-		return enums.Admin, nil
+		return enums.AccessLevelAdmin, nil
 	default:
 		var unknown enums.AccessLevel
 		return unknown, errors.New("unexpected access level")

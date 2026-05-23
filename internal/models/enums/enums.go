@@ -12,15 +12,12 @@ func (rt RestrictionType) String() string {
 	return string(rt)
 }
 
+//go:generate stringer -type=AccessLevel -trimprefix=AccessLevel
 type AccessLevel int
 
 const (
-	_     AccessLevel = iota // skip 0
-	Admin                    // 1
-	Stuff                    // 2
-	User                     // 3
+	_ AccessLevel = iota
+	AccessLevelAdmin
+	AccessLevelStuff
+	AccessLevelUser
 )
-
-func (al AccessLevel) String() string {
-	return [...]string{"Admin", "Stuff", "User"}[al]
-}
