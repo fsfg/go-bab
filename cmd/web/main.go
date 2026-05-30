@@ -24,6 +24,13 @@ const portNumber = ":8080"
 var app config.AppConfig
 var session *scs.SessionManager
 
+func init() {
+	gob.Register(models.Reservation{})
+	gob.Register(models.Room{})
+	gob.Register(models.User{})
+	gob.Register(uuid.UUID{})
+}
+
 func main() {
 	db, err := run()
 	if err != nil {
@@ -51,10 +58,7 @@ func main() {
 func run() (*driver.DB, error) {
 
 	// Allow to put those into Session
-	gob.Register(models.Reservation{})
-	gob.Register(models.Room{})
-	gob.Register(models.User{})
-	gob.Register(uuid.UUID{})
+	// Moved to init()
 
 	// Read flags
 	inProduction := flag.Bool("production", true, "Application is in production mode")
