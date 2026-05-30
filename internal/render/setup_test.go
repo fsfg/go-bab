@@ -1,7 +1,6 @@
 package render
 
 import (
-	"encoding/gob"
 	"log"
 	"net/http"
 	"os"
@@ -10,14 +9,13 @@ import (
 
 	"github.com/alexedwards/scs/v2"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
 var session *scs.SessionManager
 var testApp config.AppConfig
 
 func TestMain(m *testing.M) {
-	gob.Register(models.Reservation{})
+	// gob.Register(models.Reservation{})
 	testApp.InProduction = false
 	testApp.InfoLog = log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime)
 	testApp.ErrorLog = log.New(os.Stdout, "ERROR\t", log.Ldate|log.Ltime|log.Lshortfile)
