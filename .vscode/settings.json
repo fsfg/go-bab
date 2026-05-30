@@ -3,5 +3,17 @@
         "fsfg",
         "nosurf",
         "tmpl"
-    ]
+    ],
+    "files.associations": {
+        "*.tmpl": "gotmpl",
+        // "*.tmpl": "html",
+    },
+    "gopls": {
+        // "ui.semanticTokens": true,
+        "ui.diagnostic.staticcheck": true,
+        // "templateExtensions": [
+        //     "tmpl",
+        //     "gotmpl"
+        // ]
+    }
 }

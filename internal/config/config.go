@@ -1,14 +1,20 @@
+// Package config
 package config
 
 import (
-	"github.com/alexedwards/scs/v2"
 	"html/template"
+	"log"
+
+	"github.com/alexedwards/scs/v2"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
-// AppConfig holds application configuration
 type AppConfig struct {
-	TemplatesCache map[string]*template.Template
-	UseCache       bool
-	Debug          bool
-	Session        *scs.SessionManager
+	ErrorLog      *log.Logger
+	InfoLog       *log.Logger
+	InProduction  bool
+	MailChan      chan models.MailData
+	Session       *scs.SessionManager
+	TemplateCache map[string]*template.Template
+	UseCache      bool
 }

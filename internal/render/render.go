@@ -1,113 +1,118 @@
+/*
+Package render
+*/
 package render
 
 import (
 	"bytes"
-	"fmt"
+	"errors"
 	"html/template"
 	"log"
 	"net/http"
 	"path/filepath"
+	"strconv"
 
 	"github.com/justinas/nosurf"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
-	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 )
 
-var pathToTemplates = "./templates"
-var pagesTemplatesGlob = fmt.Sprintf("%s/*.page.tmpl", pathToTemplates)
-var layoutsGlob = fmt.Sprintf("%s/*.layout.tmpl", pathToTemplates)
+var functions = template.FuncMap{
+	"humanDate":  helpers.HumanDate,
+	"formatDate": helpers.FormatDate,
+	"iterate":    helpers.Iterate,
+	"add":        helpers.Add,
+	"itoa":       strconv.Itoa,
+}
 
 var app *config.AppConfig
 
-var functions = template.FuncMap{}
+var pathToTemplates = "./templates"
 
-// InitRender sets the config for the template package
-func InitRender(a *config.AppConfig) {
+// NewRenderer sets the config for the render package
+func NewRenderer(a *config.AppConfig) {
 	app = a
 }
 
-// addDefaultData adds data to template data
-func addDefaultData(tmplData *models.TemplateData, req *http.Request) *models.TemplateData {
-	tmplData.Flash = app.Session.PopString(req.Context(), "flash")
-	tmplData.Warning = app.Session.PopString(req.Context(), "warning")
-	tmplData.Error = app.Session.PopString(req.Context(), "error")
-	tmplData.CSRFToken = nosurf.Token(req)
-	return tmplData
+func addDefaultData(td *models.TemplateData, r *http.Request) *models.TemplateData {
+	td.Flash = app.Session.PopString(r.Context(), "flash")
+	td.Warning = app.Session.PopString(r.Context(), "warning")
+	td.Error = app.Session.PopString(r.Context(), "error")
+	td.CSRFToken = nosurf.Token(r)
+	if app.Session.Exists(r.Context(), "user_id") {
+		td.IsAuthenticated = true
+	}
+	return td
 }
 
-// RenderTemplate renders a template
-func RenderTemplate(writer http.ResponseWriter, req *http.Request, tmplName string, tmplData *models.TemplateData) error {
-	var cache map[string]*template.Template
+func Template(w http.ResponseWriter, r *http.Request, tmpl string, td *models.TemplateData) error {
+	var tc map[string]*template.Template
 
 	if app.UseCache {
-		cache = app.TemplatesCache
+		// get the template cache from app config
+		tc = app.TemplateCache
 	} else {
-		cache, _ = CreateTemplatesCache()
+		tc, _ = CreateTemplateCache()
 	}
 
-	// get requested template from cache
-	tmpl, ok := cache[tmplName]
+	// get requested template from the cache
+	t, ok := tc[tmpl]
 	if !ok {
-		return fmt.Errorf("template \"%s\" doesn't exist", tmplName)
+		return errors.New("cannot get template from cache")
 	}
 
-	// populate default templates data
-	tmplData = addDefaultData(tmplData, req)
-
-	// write template to buffer for errors checking
 	buf := new(bytes.Buffer)
-	err := tmpl.Execute(buf, tmplData)
+
+	td = addDefaultData(td, r)
+
+	err := t.Execute(buf, td)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	// render the template
-	_, err = buf.WriteTo(writer)
+	_, err = buf.WriteTo(w)
 	if err != nil {
-		logger.Warn(err)
+		log.Println(err)
 		return err
 	}
 
 	return nil
 }
 
-// CreateTemplatesCache creates templates cache
-func CreateTemplatesCache() (map[string]*template.Template, error) {
-	cache := map[string]*template.Template{}
+var pagesGlob = pathToTemplates + "/*.page.tmpl"
+var layoutsGlob = pathToTemplates + "/*.layout.tmpl"
 
-	// get all the pages templates
-	pages, err := filepath.Glob(pagesTemplatesGlob)
+func CreateTemplateCache() (map[string]*template.Template, error) {
+	// myCache := make(map[string]*template.Template)
+	myCache := map[string]*template.Template{}
+
+	pages, err := filepath.Glob(pagesGlob)
 	if err != nil {
-		return cache, err
+		return myCache, err
 	}
 
-	// fill out the cache
 	for _, page := range pages {
-		tmplName := filepath.Base(page)
-
-		tmplSet, err := template.New(tmplName).Funcs(functions).ParseFiles(page)
+		name := filepath.Base(page)
+		ts /*templates set*/, err := template.New(name).Funcs(functions).ParseFiles((page))
 		if err != nil {
-			logger.Warn(err)
-			return cache, err
+			return myCache, err
 		}
 
-		layouts, err := filepath.Glob(layoutsGlob)
+		matches, err := filepath.Glob(layoutsGlob)
 		if err != nil {
-			logger.Warn(err)
-			return cache, err
+			return myCache, err
 		}
 
-		if len(layouts) > 0 {
-			tmplSet, err = tmplSet.ParseGlob(layoutsGlob)
+		if len(matches) > 0 {
+			ts, err = ts.ParseGlob(layoutsGlob)
 			if err != nil {
-				logger.Warn(err)
-				return cache, err
+				return myCache, err
 			}
 		}
 
-		cache[tmplName] = tmplSet
+		myCache[name] = ts
 	}
 
-	return cache, nil
+	return myCache, nil
 }
