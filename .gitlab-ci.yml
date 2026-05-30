@@ -1,4 +1,4 @@
-image: golang:1.19-bullseye
+image: golang:1.26.3-trixie
 
 # cache:
 #   paths:
@@ -24,12 +24,12 @@ stages:
 include:
   - template: Security/SAST.gitlab-ci.yml
 
-# before_script:
-#   - mkdir -p /go/src/gitlab.com/fsfg /go/src/_/builds
-#   - cp -r $CI_PROJECT_DIR /go/src/gitlab.com/fsfg/bed-and-breakfast
-#   - ln -s /go/src/gitlab.com/fsfg /go/src/_/builds/fsfg
-#   - apt-get -y install make
-#   - make dep
+before_script:
+  - mkdir -p /go/src/gitlab.com/fsfg /go/src/_/builds
+  - cp -r $CI_PROJECT_DIR /go/src/gitlab.com/fsfg/bed-and-breakfast
+  - ln -s /go/src/gitlab.com/fsfg /go/src/_/builds/fsfg
+  - apt-get -y install make
+  - make dep
 
 
 unit_tests:
