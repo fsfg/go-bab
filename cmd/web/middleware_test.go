@@ -1,43 +1,30 @@
 package main
 
 import (
-	"fmt"
 	"net/http"
 	"testing"
 )
 
 func TestNoSurf(t *testing.T) {
-	var mh dumbHTTPHandler
+	var httpHandler dumbHTTPHandler
 
-	h := NoSurf(&mh)
+	h := NoSurf(&httpHandler)
 
 	switch v := h.(type) {
-	case http.Handler:
+	case http.Handler: /*do nothing*/
 	default:
-		t.Error(fmt.Sprintf("type isnot http.Handler but %T", v))
+		t.Errorf("Type is not http.Handler but is %T", v)
 	}
 }
 
 func TestSessionLoad(t *testing.T) {
-	var mh dumbHTTPHandler
+	var httpHandler dumbHTTPHandler
 
-	h := SessionLoad(&mh)
-
-	switch v := h.(type) {
-	case http.Handler:
-	default:
-		t.Error(fmt.Sprintf("type isnot http.Handler but %T", v))
-	}
-}
-
-func TestLogAccess(t *testing.T) {
-	var mh dumbHTTPHandler
-
-	h := LogAccess(&mh)
+	h := SessionLoad(&httpHandler)
 
 	switch v := h.(type) {
-	case http.Handler:
+	case http.Handler: /*do nothing*/
 	default:
-		t.Error(fmt.Sprintf("type isnot http.Handler but %T", v))
+		t.Errorf("Type is not http.Handler but is %T", v)
 	}
 }

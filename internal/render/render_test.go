@@ -1,85 +1,81 @@
 package render
 
 import (
-	"fmt"
 	"net/http"
 	"testing"
 
 	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
-const flashMsg = "flash message"
-
 func TestAddDefaultData(t *testing.T) {
-	var tmplData models.TemplateData
+	var td models.TemplateData
 
-	req, err := getSession()
+	r, err := getSession()
 	if err != nil {
 		t.Error(err)
 	}
 
-	session.Put(req.Context(), "flash", flashMsg)
+	session.Put(r.Context(), "flash", "123")
 
-	result := addDefaultData(&tmplData, req)
-
-	if result.Flash != flashMsg {
-		t.Errorf("\"%s\" not fount in session", flashMsg)
+	result := addDefaultData(&td, r)
+	if result.Flash != "123" {
+		t.Error("Flash value of \"123\" not found in session")
 	}
 }
 
 func getSession() (*http.Request, error) {
-	req, err := http.NewRequest("GET", "/", nil)
+	r, err := http.NewRequest("GET", "/", nil)
 	if err != nil {
 		return nil, err
 	}
 
-	ctx := req.Context()
-	ctx, _ = session.Load(ctx, req.Header.Get("X-Session"))
-	req = req.WithContext(ctx)
+	ctx := r.Context()
+	ctx, _ = session.Load(ctx, r.Header.Get("X-Session"))
+	r = r.WithContext(ctx)
 
-	return req, nil
+	return r, nil
 }
 
 func TestRenderTemplate(t *testing.T) {
 	pathToTemplates = "./../../templates"
-	pagesTemplatesGlob = fmt.Sprintf("%s/*.page.tmpl", pathToTemplates)
-	layoutsGlob = fmt.Sprintf("%s/*.layout.tmpl", pathToTemplates)
+	pagesGlob = pathToTemplates + "/*.page.tmpl"
+	layoutsGlob = pathToTemplates + "/*.layout.tmpl"
 
-	tmplCache, err := CreateTemplatesCache()
+	tc, err := CreateTemplateCache()
 	if err != nil {
 		t.Error(err)
 	}
 
-	app.TemplatesCache = tmplCache
+	app.TemplateCache = tc
 
-	req, err := getSession()
+	var ww myWriter
+
+	r, err := getSession()
 	if err != nil {
 		t.Error(err)
 	}
 
-	var ww dumbResponseWriter
-
-	err = RenderTemplate(&ww, req, "home.page.tmpl", &models.TemplateData{})
+	err = Template(&ww, r, "home.page.tmpl", &models.TemplateData{})
 	if err != nil {
-		t.Error("error writing the template to browser")
+		t.Error("error writing templates to browser")
 	}
 
-	err = RenderTemplate(&ww, req, "non-existent.page.tmpl", &models.TemplateData{})
+	err = Template(&ww, r, "non-existing.page.tmpl", &models.TemplateData{})
 	if err == nil {
-		t.Error("rendered template that doesn't exist")
+		t.Error("rendered template that does not exist")
 	}
 }
 
-func TestInitRender(t *testing.T) {
-	InitRender(app)
+func TestNewTemplates(t *testing.T) {
+	NewRenderer(&testApp)
 }
 
-func TestCreateTemplatesCache(t *testing.T) {
+func TestCreateTemplateCache(t *testing.T) {
 	pathToTemplates = "./../../templates"
-	pagesTemplatesGlob = fmt.Sprintf("%s/*.page.tmpl", pathToTemplates)
-	layoutsGlob = fmt.Sprintf("%s/*.layout.tmpl", pathToTemplates)
+	pagesGlob = pathToTemplates + "/*.page.tmpl"
+	layoutsGlob = pathToTemplates + "/*.layout.tmpl"
 
-	_, err := CreateTemplatesCache()
+	_, err := CreateTemplateCache()
 	if err != nil {
 		t.Error(err)
 	}

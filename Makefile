@@ -2,10 +2,16 @@ PROJECT_NAME := "bed-and-breakfast"
 PKG := "gitlab.com/fsfg/$(PROJECT_NAME)"
 PKG_LIST := $(shell go list ${PKG}/... | grep -v /vendor/)
 GO_FILES := $(shell find . -name '*.go' | grep -v /vendor/ | grep -v _test.go)
+BIN := "./bin/$(PROJECT_NAME)"
 
 .PHONY: all dep test lint
 
-all: lint
+$(VERBOSE).SILENT:
+$(VERBOSE)MAKEFLAGS += --no-print-directory
+
+all:
+	echo 'Check "Makefile" for available commands'
+	exit 0
 
 lint: ## Lint the files
 	@go fmt ${PKG_LIST}
@@ -27,3 +33,9 @@ race: dep ## Run data race detector
 
 dep: ## Get the dependencies
 	@go get -v -d ./...
+
+build:
+	@go build -o ${BIN} cmd/web/*.go
+
+run: build
+	./${BIN} -production=false -cache=false

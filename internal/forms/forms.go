@@ -1,74 +1,75 @@
+// Package forms
 package forms
 
 import (
 	"fmt"
-	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
+
+	"github.com/go-playground/validator/v10"
 )
 
-// Form creates a custom form struct, embeds a url.Values object
+// Form custom form struct, embeds a url.Values object
 type Form struct {
 	url.Values
 	Errors errors
+	// use a single instance of Validate, it caches struct info
+	// TODO: think of moving this on global level
+	Validate *validator.Validate
 }
 
-// Valid returns true if there're no errors otherwise false
-func (form *Form) Valid() bool {
-	return len(form.Errors) == 0
-}
-
-// New initializes a form struct
+// New initilizes a form struct
 func New(data url.Values) *Form {
 	return &Form{
 		data,
 		errors(map[string][]string{}),
+		validator.New(validator.WithRequiredStructEnabled()),
 	}
 }
 
-// Required checks for required fields
-func (form *Form) Required(fields ...string) {
+func (f *Form) Required(fields ...string) bool {
+	required := true
+
 	for _, field := range fields {
-		value := form.Get(field)
+		value := f.Get(field)
 		if strings.TrimSpace(value) == "" {
-			form.Errors.Add(field, "This field cannot be blank")
+			f.Errors.Add(field, "Required")
+			required = false
 		}
 	}
+
+	return required
 }
 
-// Has checks if form filed is in post and not empty
-func (form *Form) Has(field string, req *http.Request) bool {
-	x := req.Form.Get(field)
+// Has checks if form field is in the form and not empty
+func (f *Form) Has(field string) bool {
+	x := f.Get(field)
 	if x == "" {
+		f.Errors.Add(field, "Cannot be blank")
 		return false
 	}
 	return true
 }
 
-// MinLength checks for string minimum length
-func (form *Form) MinLength(field string, length int, req *http.Request) bool {
-	x := req.Form.Get(field)
+// Valid returns true if there are no errors
+func (f *Form) Valid() bool {
+	return len(f.Errors) == 0
+}
+
+func (f *Form) MinLength(field string, length int) bool {
+	x := f.Get(field)
 	if len(x) < length {
-		fieldName := FormatFieldName(field)
-		form.Errors.Add(
-			field,
-			fmt.Sprintf("%s must be at least %d characters long", fieldName, length),
-		)
+		f.Errors.Add(field, fmt.Sprintf("Must be at least %d characters long", length))
 		return false
 	}
 	return true
 }
 
-// credits https://github.com/asaskevich/govalidator/blob/f21760c49a8d602d863493de796926d2a5c1138d/patterns.go
-const Email string = "^(((([a-zA-Z]|\\d|[!#\\$%&'\\*\\+\\-\\/=\\?\\^_`{\\|}~]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])+(\\.([a-zA-Z]|\\d|[!#\\$%&'\\*\\+\\-\\/=\\?\\^_`{\\|}~]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])+)*)|((\\x22)((((\\x20|\\x09)*(\\x0d\\x0a))?(\\x20|\\x09)+)?(([\\x01-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]|\\x21|[\\x23-\\x5b]|[\\x5d-\\x7e]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])|(\\([\\x01-\\x09\\x0b\\x0c\\x0d-\\x7f]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}]))))*(((\\x20|\\x09)*(\\x0d\\x0a))?(\\x20|\\x09)+)?(\\x22)))@((([a-zA-Z]|\\d|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])|(([a-zA-Z]|\\d|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])([a-zA-Z]|\\d|-|\\.|_|~|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])*([a-zA-Z]|\\d|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])))\\.)+(([a-zA-Z]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])|(([a-zA-Z]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])([a-zA-Z]|\\d|-|_|~|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])*([a-zA-Z]|[\\x{00A0}-\\x{D7FF}\\x{F900}-\\x{FDCF}\\x{FDF0}-\\x{FFEF}])))\\.?$"
-
-var rxEmail = regexp.MustCompile(Email)
-
-// IsEmail checks for valid email address
-func (form *Form) IsEmail(field string) {
-	// TODO uppercase letters are not supported
-	if !rxEmail.MatchString(form.Get(field)) {
-		form.Errors.Add(field, "Invalid email address")
+func (f *Form) IsEmail(field string) bool {
+	errs := f.Validate.Var(f.Get(field), "required,email")
+	if errs != nil {
+		f.Errors.Add(field, "Invalid email address")
+		return false
 	}
+	return true
 }

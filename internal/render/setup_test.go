@@ -2,13 +2,15 @@ package render
 
 import (
 	"encoding/gob"
-	"github.com/alexedwards/scs/v2"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+	"log"
 	"net/http"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/alexedwards/scs/v2"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
 )
 
 var session *scs.SessionManager
@@ -16,9 +18,9 @@ var testApp config.AppConfig
 
 func TestMain(m *testing.M) {
 	gob.Register(models.Reservation{})
-
-	testApp.Debug = true
-
+	testApp.InProduction = false
+	testApp.InfoLog = log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime)
+	testApp.ErrorLog = log.New(os.Stdout, "ERROR\t", log.Ldate|log.Ltime|log.Lshortfile)
 	session = scs.New()
 	session.Lifetime = 24 * time.Hour
 	session.Cookie.Persist = true
@@ -32,14 +34,16 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-type dumbResponseWriter struct{}
+type myWriter struct{}
 
-func (tw *dumbResponseWriter) Header() (h http.Header) {
-	return
+func (tw *myWriter) Header() http.Header {
+	var h http.Header
+	return h
 }
 
-func (tw *dumbResponseWriter) WriteHeader(i int) {}
-
-func (tw *dumbResponseWriter) Write(b []byte) (int, error) {
-	return len(b), nil
+func (tw *myWriter) Write(b []byte) (int, error) {
+	length := len(b)
+	return length, nil
 }
+
+func (tw *myWriter) WriteHeader(i int) {}

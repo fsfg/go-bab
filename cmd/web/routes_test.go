@@ -1,10 +1,10 @@
 package main
 
 import (
-	"fmt"
+	"testing"
+
 	"github.com/go-chi/chi/v5"
 	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"testing"
 )
 
 func TestRoutes(t *testing.T) {
@@ -13,8 +13,8 @@ func TestRoutes(t *testing.T) {
 	mux := routes(&app)
 
 	switch v := mux.(type) {
-	case *chi.Mux:
+	case *chi.Mux: /*do nothing*/
 	default:
-		t.Error(fmt.Sprintf("type is not *chi.Mux but %T", v))
+		t.Errorf("Type is not chi.Mux but %t", v)
 	}
 }

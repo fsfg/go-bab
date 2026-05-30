@@ -3,58 +3,102 @@ package handlers
 import (
 	"encoding/gob"
 	"fmt"
-	"github.com/alexedwards/scs/v2"
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
-	"github.com/justinas/nosurf"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
-	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
-	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 	"html/template"
 	"log"
 	"net/http"
+	"os"
 	"path/filepath"
+	"strconv"
+	"testing"
 	"time"
+
+	"github.com/alexedwards/scs/v2"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/gofrs/uuid/v5"
+	"github.com/justinas/nosurf"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/config"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/models"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/render"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/repository/dbrepo"
 )
 
 var app config.AppConfig
 var session *scs.SessionManager
-var pathToTemplates = "./../../templates"
-var pagesTemplatesGlob = fmt.Sprintf("%s/*.page.tmpl", pathToTemplates)
-var layoutsGlob = fmt.Sprintf("%s/*.layout.tmpl", pathToTemplates)
-var functions = template.FuncMap{}
 
-func getRoutes() http.Handler {
+var functions = template.FuncMap{
+	"humanDate":  helpers.HumanDate,
+	"formatDate": helpers.FormatDate,
+	"iterate":    helpers.Iterate,
+	"add":        helpers.Add,
+	"itoa":       strconv.Itoa,
+}
+
+func NewTestingRepo(a *config.AppConfig) *Repository {
+	return &Repository{
+		App: a,
+		DB:  dbrepo.NewTestingRepo(a),
+	}
+}
+
+func TestMain(m *testing.M) {
+	// Allow to put Reservation into Session
 	gob.Register(models.Reservation{})
+	gob.Register(models.Room{})
+	gob.Register(models.User{})
+	gob.Register(uuid.UUID{})
 
-	app.Debug = true
+	// change this to true when in production
+	app.InProduction = false
+
+	app.InfoLog = log.New(os.Stdout, "INFO\t", log.Ldate|log.Ltime)
+	app.ErrorLog = log.New(os.Stdout, "ERROR\t", log.Ldate|log.Ltime|log.Lshortfile)
 
 	session = scs.New()
 	session.Lifetime = 24 * time.Hour
 	session.Cookie.Persist = true
 	session.Cookie.SameSite = http.SameSiteLaxMode
-	session.Cookie.Secure = !app.Debug
+	session.Cookie.Secure = app.InProduction
 
 	app.Session = session
 
-	templatesCache, err := CreateTestTemplatesCache()
+	mailChan := make(chan models.MailData)
+	app.MailChan = mailChan
+	defer close(mailChan)
+
+	listenForEmail()
+
+	tc, err := CreateTestTemplateCache()
 	if err != nil {
-		log.Fatal("cannot create templates cache")
+		log.Fatal("Cannot create templates cache", err)
+		// return err
 	}
 
-	app.TemplatesCache = templatesCache
+	app.TemplateCache = tc
 	app.UseCache = true
 
-	repo := NewRepo(&app)
+	repo := NewTestingRepo(&app)
 	NewHandlers(repo)
 
-	render.InitRender(&app)
+	render.NewRenderer(&app)
+
+	os.Exit(m.Run())
+}
+
+func listenForEmail() {
+	go func() {
+		for {
+			<-app.MailChan
+		}
+	}()
+}
+
+func getRoutes() http.Handler {
 
 	mux := chi.NewRouter()
 
 	mux.Use(middleware.Recoverer)
-	mux.Use(LogAccess)
 	// mux.Use(NoSurf)
 	mux.Use(SessionLoad)
 
@@ -64,86 +108,92 @@ func getRoutes() http.Handler {
 	mux.Get("/majors-suite", Repo.Majors)
 	mux.Get("/search-availability", Repo.Availability)
 	mux.Post("/search-availability", Repo.PostAvailability)
-	mux.Post("/search-availability-json", Repo.AvailabilityJson)
+	mux.Post("/search-availability-json", Repo.AvailabilityJSON)
 	mux.Get("/contact", Repo.Contact)
 	mux.Get("/make-reservation", Repo.Reservation)
 	mux.Post("/make-reservation", Repo.PostReservation)
 	mux.Get("/reservation-summary", Repo.ReservationSummary)
 
-	fileserver := http.FileServer(http.Dir("./static/"))
-	mux.Handle("/static/*", http.StripPrefix("/static", fileserver))
+	fileServer := http.FileServer(http.Dir("./static/"))
+	mux.Handle("/static/*", http.StripPrefix("/static", fileServer))
 
+	mux.Get("/user/login", Repo.ShowLogin)
+	mux.Post("/user/login", Repo.PostShowLogin)
+	mux.Get("/user/logout", Repo.Logout)
+
+	mux.Get("/admin/dashboard", Repo.AdminDashboard)
+	mux.Get("/admin/reservations-{src}", Repo.AdminReservations)
+	mux.Get("/admin/reservations-{src}/{id}", Repo.AdminShowReservation)
+	mux.Post("/admin/reservations-{src}/{id}", Repo.AdminPostShowReservation)
+	mux.Get("/admin/process-reservation-{src}/{id}", Repo.AdminProcessReservation)
+	mux.Get("/admin/delete-reservation-{src}/{id}", Repo.AdminDeleteReservation)
+	mux.Get("/admin/reservations-calendar", Repo.AdminReservationsCalendar)
+	mux.Post("/admin/reservations-calendar", Repo.AdminPostReservationsCalendar)
 	return mux
 }
 
-// logAccessHandler writes request data to console
-func logAccessHandler(next http.Handler) func(w http.ResponseWriter, req *http.Request) {
-	return func(w http.ResponseWriter, req *http.Request) {
-		logger.Info(fmt.Sprintf("%s %s %s", req.RemoteAddr, req.Method, req.URL.Path))
-		next.ServeHTTP(w, req)
-	}
+func WriteToConsole(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("Hit the page: " + r.URL.Path)
+
+		next.ServeHTTP(w, r)
+	})
 }
 
-// LogAccess logs access attempts
-func LogAccess(next http.Handler) http.Handler {
-	return http.HandlerFunc(logAccessHandler(next))
-}
-
-// NoSurf handles CSRF
+// NoSurf adds CSRF protection to all POST requests
 func NoSurf(next http.Handler) http.Handler {
 	csrfHandler := nosurf.New(next)
 
 	csrfHandler.SetBaseCookie(http.Cookie{
 		HttpOnly: true,
 		Path:     "/",
-		Secure:   !app.Debug,
+		Secure:   app.InProduction,
 		SameSite: http.SameSiteLaxMode,
 	})
 
 	return csrfHandler
 }
 
-// SessionLoad loads and save the session on every request
+// SessionLoad loads and saves the session on every request
 func SessionLoad(next http.Handler) http.Handler {
 	return session.LoadAndSave(next)
 }
 
-// CreateTestTemplatesCache creates templates cache
-func CreateTestTemplatesCache() (map[string]*template.Template, error) {
-	cache := map[string]*template.Template{}
+const pathToTemplates = "./../../templates"
 
-	// get all the pages templates
-	pages, err := filepath.Glob(pagesTemplatesGlob)
+const pagesGlob = pathToTemplates + "/*.page.tmpl"
+const layoutsGlob = pathToTemplates + "/*.layout.tmpl"
+
+func CreateTestTemplateCache() (map[string]*template.Template, error) {
+	// myCache := make(map[string]*template.Template)
+	myCache := map[string]*template.Template{}
+
+	pages, err := filepath.Glob(pagesGlob)
 	if err != nil {
-		return cache, err
+		return myCache, err
 	}
 
-	// fill out the cache
 	for _, page := range pages {
-		tmplName := filepath.Base(page)
-
-		tmplSet, err := template.New(tmplName).Funcs(functions).ParseFiles(page)
+		name := filepath.Base(page)
+		ts, err := template.New(name).Funcs(functions).ParseFiles((page))
 		if err != nil {
-			logger.Warn(err)
-			return cache, err
+			return myCache, err
 		}
 
-		layouts, err := filepath.Glob(layoutsGlob)
+		matches, err := filepath.Glob(layoutsGlob)
 		if err != nil {
-			logger.Warn(err)
-			return cache, err
+			return myCache, err
 		}
 
-		if len(layouts) > 0 {
-			tmplSet, err = tmplSet.ParseGlob(layoutsGlob)
+		if len(matches) > 0 {
+			ts, err = ts.ParseGlob(layoutsGlob)
 			if err != nil {
-				logger.Warn(err)
-				return cache, err
+				return myCache, err
 			}
 		}
 
-		cache[tmplName] = tmplSet
+		myCache[name] = ts
 	}
 
-	return cache, nil
+	return myCache, nil
 }

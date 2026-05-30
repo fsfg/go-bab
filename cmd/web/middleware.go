@@ -2,39 +2,47 @@ package main
 
 import (
 	"fmt"
-	"github.com/justinas/nosurf"
-	"gitlab.com/fsfg/bed-and-breakfast/pkg/logger"
 	"net/http"
+
+	"github.com/justinas/nosurf"
+	"gitlab.com/fsfg/bed-and-breakfast/internal/helpers"
 )
 
-// logAccessHandler writes request data to console
-func logAccessHandler(next http.Handler) func(w http.ResponseWriter, req *http.Request) {
-	return func(w http.ResponseWriter, req *http.Request) {
-		logger.Info(fmt.Sprintf("%s %s %s", req.RemoteAddr, req.Method, req.URL.Path))
-		next.ServeHTTP(w, req)
-	}
+func WriteToConsole(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Println("Hit the page: " + r.URL.Path)
+
+		next.ServeHTTP(w, r)
+	})
 }
 
-// LogAccess logs access attempts
-func LogAccess(next http.Handler) http.Handler {
-	return http.HandlerFunc(logAccessHandler(next))
-}
-
-// NoSurf handles CSRF
+// NoSurf adds CSRF protection to all POST requests
 func NoSurf(next http.Handler) http.Handler {
 	csrfHandler := nosurf.New(next)
 
 	csrfHandler.SetBaseCookie(http.Cookie{
 		HttpOnly: true,
 		Path:     "/",
-		Secure:   !app.Debug,
+		Secure:   app.InProduction,
 		SameSite: http.SameSiteLaxMode,
 	})
 
 	return csrfHandler
 }
 
-// SessionLoad loads and save the session on every request
+// SessionLoad loads and saves the session on every request
 func SessionLoad(next http.Handler) http.Handler {
 	return session.LoadAndSave(next)
+}
+
+func Auth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !helpers.IsAuthenticated(r) {
+			session.Put(r.Context(), "error", "Log in first")
+			http.Redirect(w, r, "/user/login", http.StatusSeeOther)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }

@@ -1,0 +1,17 @@
+{{template "base" .}}
+
+{{define "content"}}
+{{$rooms := index .Data "rooms"}}
+<div class="container">
+    <div class="row">
+        <div class="col">
+            <h1>Choose a Room</h1>
+            <ul>
+                {{range $rooms}}
+                <li><a href="/choose-room/{{.ID}}">{{.RoomName}}</a></li>
+                {{end}}
+            </ul>
+        </div>
+    </div>
+</div>
+{{end}}
